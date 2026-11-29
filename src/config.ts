@@ -50,3 +50,7 @@ export const AI_CALL_SPACING_MS = 6500;
 
 /** Path Google sign-in returns to on phones (designerwife://auth-callback). Must be allowed in Supabase Redirect URLs. */
 export const GOOGLE_CALLBACK_PATH = 'auth-callback';
+
+/** Duplicate check when adding clothes: how alike (0–1) an existing item must be to ask, and how many to show. */
+export const DEDUPE_MIN_SCORE = 0.6;
+export const DEDUPE_MAX_MATCHES = 3;

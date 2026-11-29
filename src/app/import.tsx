@@ -4,7 +4,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Alert } from '@/lib/alert';
 import { applySuggestion, emptyItemForm, fieldsFromForm } from '@/components/ItemForm';
@@ -12,16 +12,18 @@ import { Banner, Button } from '@/components/ui';
 import { readOrder, type OrderLine } from '@/lib/ai';
 import { usePeople } from '@/lib/people';
 import { Stack } from 'expo-router';
-import { refreshCloset } from '@/lib/closet';
-import { createItem } from '@/lib/items';
+import { loadCloset, refreshCloset } from '@/lib/closet';
+import { buildDupIndex, findSimilar, mergeFields, type DupIndex } from '@/lib/dedupe';
+import { createItem, mergeIntoItem, type Item } from '@/lib/items';
 import { boxToCrop, deletePhoto, pickMany, prepare, uploadPhoto, type PreparedPhoto, type RawPhoto } from '@/lib/photos';
 import { page } from '@/lib/layout';
-import { C, F, input as inputBase } from '@/theme';
+import { C, F, R, input as inputBase } from '@/theme';
 
 const MAX_SHOTS = 6;
 const MAX_PDF_BYTES = 8 * 1024 * 1024;
 
-type Line = OrderLine & { key: string; include: boolean; photo: PreparedPhoto | null };
+type DupChoice = 'update' | 'new';
+type Line = OrderLine & { key: string; include: boolean; photo: PreparedPhoto | null; dup?: DupChoice };
 
 /**
  * Import clothes from an online order: screenshots of the order, a PDF receipt, or pasted email text.
@@ -36,6 +38,19 @@ export default function ImportOrder() {
   const [error, setError] = useState<string | null>(null);
   const [lines, setLines] = useState<Line[] | null>(null);
   const [saving, setSaving] = useState<{ done: number; total: number } | null>(null);
+  const [dupIndex, setDupIndex] = useState<DupIndex | null>(null);
+
+  // Index the closet once (from memory) so each order line can be checked for duplicates instantly.
+  useEffect(() => {
+    if (!lines?.length || !active) return;
+    loadCloset(active.id).then((items) => setDupIndex(buildDupIndex(items))).catch(() => {});
+  }, [!!lines?.length, active?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const similar = useMemo(() => {
+    const out: Record<string, Item | undefined> = {};
+    if (dupIndex) for (const l of lines ?? []) out[l.key] = findSimilar(dupIndex, { ...l, name: l.name.trim() })[0]?.item;
+    return out;
+  }, [dupIndex, lines]);
 
   async function addShots() {
     const picked = await pickMany(MAX_SHOTS - shots.length);
@@ -97,17 +112,21 @@ export default function ImportOrder() {
         if (l.photo) key = await uploadPhoto(owner, l.photo);
         const values = applySuggestion(emptyItemForm, { ...l, name: l.name.trim() });
         const fields = fieldsFromForm(values);
-        await createItem({
+        const full = {
           ...fields,
           notes: l.quantity > 1 ? `Pack of ${l.quantity}` : fields.notes,
-          photo_key: key,
           brand: l.brand || null,
           size: l.size || null,
           retailer: l.retailer || null,
           purchased_on: l.order_date,
-          source: 'order',
-          owner_id: owner,
-        });
+        };
+        const existing = similar[l.key];
+        if (existing && (l.dup ?? 'update') === 'update') {
+          const { oldPhotoKey } = await mergeIntoItem(existing, mergeFields(existing, full), key);
+          if (oldPhotoKey) await deletePhoto(oldPhotoKey).catch(() => {});
+        } else {
+          await createItem({ ...full, photo_key: key, source: 'order', owner_id: owner });
+        }
       } catch {
         if (key) await deletePhoto(key).catch(() => {});
         failed.push(l.name);
@@ -123,6 +142,7 @@ export default function ImportOrder() {
   // ---------- review ----------
   if (lines && lines.length) {
     const count = lines.filter((l) => l.include).length;
+    const updates = lines.filter((l) => l.include && similar[l.key] && (l.dup ?? 'update') === 'update').length;
     return (
       <ScrollView contentContainerStyle={[styles.container, page]} keyboardShouldPersistTaps="handled">
         <Text style={styles.hint}>
@@ -148,6 +168,25 @@ export default function ImportOrder() {
                   .filter(Boolean)
                   .join(' · ')}
               </Text>
+              {similar[l.key] && l.include && (
+                <View style={styles.dup}>
+                  <Text style={styles.dupText} numberOfLines={2}>
+                    Looks like your {similar[l.key]!.name || 'existing item'}
+                  </Text>
+                  <View style={styles.dupChoices}>
+                    {(['update', 'new'] as const).map((c) => {
+                      const on = (l.dup ?? 'update') === c;
+                      return (
+                        <Pressable key={c} onPress={() => patch(l.key, { dup: c })} style={[styles.dupChip, on && styles.dupChipOn]}>
+                          <Text style={[styles.dupChipText, on && styles.dupChipTextOn]}>
+                            {c === 'update' ? 'Update it' : 'Keep both'}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              )}
             </View>
           </View>
         ))}
@@ -161,7 +200,7 @@ export default function ImportOrder() {
         )}
         <View style={styles.row}>
           <Button title="Start over" variant="secondary" onPress={() => setLines(null)} disabled={!!saving} />
-          <Button title={`Add ${count} item${count === 1 ? '' : 's'}`} onPress={addAll} busy={!!saving} disabled={!count} />
+          <Button title={updates ? `Add ${count - updates}, update ${updates}` : `Add ${count} item${count === 1 ? '' : 's'}`} onPress={addAll} busy={!!saving} disabled={!count} />
         </View>
       </ScrollView>
     );
@@ -237,6 +276,13 @@ export default function ImportOrder() {
 
 const styles = StyleSheet.create({
   container: { padding: 16, gap: 10, paddingBottom: 48 },
+  dup: { backgroundColor: C.warnBg, borderRadius: 8, padding: 8, gap: 6, marginTop: 4 },
+  dupText: { color: C.ink, fontSize: 13 },
+  dupChoices: { flexDirection: 'row', gap: 6 },
+  dupChip: { borderWidth: 1, borderColor: C.borderStrong, borderRadius: R.pill, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: C.card },
+  dupChipOn: { backgroundColor: C.ink, borderColor: C.ink },
+  dupChipText: { fontFamily: F.semibold, fontSize: 13, color: C.accentText },
+  dupChipTextOn: { color: C.white },
   hint: { color: C.muted },
   label: { fontFamily: F.semibold, marginTop: 8 },
   row: { flexDirection: 'row', gap: 12, marginTop: 8 },

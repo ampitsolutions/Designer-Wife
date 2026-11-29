@@ -11,10 +11,12 @@ import {
   ItemForm,
   type ItemFormValues,
 } from '@/components/ItemForm';
+import { DuplicatePrompt } from '@/components/DuplicatePrompt';
 import { Button } from '@/components/ui';
 import { suggestTags } from '@/lib/ai';
-import { refreshCloset } from '@/lib/closet';
-import { createItem } from '@/lib/items';
+import { loadCloset, refreshCloset } from '@/lib/closet';
+import { buildDupIndex, findSimilar, mergeFields, type DupMatch } from '@/lib/dedupe';
+import { createItem, mergeIntoItem } from '@/lib/items';
 import { usePeople } from '@/lib/people';
 import { Stack } from 'expo-router';
 import { deletePhoto, pickPhoto, uploadPhoto, type PreparedPhoto } from '@/lib/photos';
@@ -29,6 +31,7 @@ export default function NewItem() {
   const [values, setValues] = useState<ItemFormValues>(emptyItemForm);
   const [ai, setAi] = useState<AiState>('idle');
   const [saving, setSaving] = useState(false);
+  const [dupes, setDupes] = useState<DupMatch[] | null>(null);
   const run = useRef(0); // ignore results for a photo that was since replaced
 
   async function autoTag(p: PreparedPhoto) {
@@ -58,7 +61,24 @@ export default function NewItem() {
     }
   }
 
+  // Check the closet (already in memory) for something similar before saving.
   async function save() {
+    if (!photo || !active) return;
+    setSaving(true);
+    try {
+      const fields = fieldsFromForm(values);
+      const matches = findSimilar(buildDupIndex(await loadCloset(active.id)), fields);
+      if (matches.length) {
+        setSaving(false);
+        return setDupes(matches); // ask first
+      }
+    } catch {
+      // If the check fails, just save.
+    }
+    await saveNew();
+  }
+
+  async function saveNew() {
     if (!photo || !active) return;
     setSaving(true);
     let key: string | null = null;
@@ -66,12 +86,36 @@ export default function NewItem() {
       key = await uploadPhoto(active.id, photo);
       await createItem({ ...fieldsFromForm(values), photo_key: key, owner_id: active.id });
       refreshCloset(active.id);
+      setDupes(null);
       router.back();
     } catch (e) {
       if (key) await deletePhoto(key); // don't leave an orphaned photo
       Alert.alert('Could not save', errorText(e));
       setSaving(false);
     }
+  }
+
+  async function updateExisting({ item }: DupMatch) {
+    if (!photo || !active) return;
+    setSaving(true);
+    let key: string | null = null;
+    try {
+      key = await uploadPhoto(active.id, photo);
+      const { oldPhotoKey } = await mergeIntoItem(item, mergeFields(item, fieldsFromForm(values)), key);
+      if (oldPhotoKey) await deletePhoto(oldPhotoKey).catch(() => {});
+      refreshCloset(active.id);
+      setDupes(null);
+      router.replace(`/item/${item.id}`);
+    } catch (e) {
+      if (key) await deletePhoto(key).catch(() => {});
+      Alert.alert('Could not update', errorText(e));
+      setSaving(false);
+    }
+  }
+
+  function cancelDupes() {
+    setDupes(null);
+    setSaving(false);
   }
 
   return (
@@ -111,6 +155,7 @@ export default function NewItem() {
       <View style={[styles.row, styles.saveRow]}>
         <Button title="Save item" onPress={save} busy={saving} disabled={!photo} />
       </View>
+      <DuplicatePrompt matches={dupes} onKeepBoth={saveNew} onUpdate={updateExisting} onCancel={cancelDupes} busy={saving && !!dupes} />
     </ScrollView>
   );
 }
