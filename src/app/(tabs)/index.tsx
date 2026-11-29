@@ -20,8 +20,9 @@ function Tool({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 export default function ClosetScreen() {
-  const { people, activeId, setActive } = usePeople();
-  const closet = useCloset(activeId);
+  const { viewable, viewing, viewingId, setActive } = usePeople();
+  const closet = useCloset(viewingId);
+  const canEdit = !!viewing?.canEdit;
   const { wear, reload } = useWear();
 
   useFocusEffect(
@@ -37,12 +38,16 @@ export default function ClosetScreen() {
 
   const toolbar = (
     <View>
-    <PersonSwitcher people={people} activeId={activeId} onChange={setActive} />
+    <PersonSwitcher people={viewable} activeId={viewingId} onChange={setActive} />
+    {canEdit ? (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tools}>
       <Tool label="📷  Add many" onPress={() => router.push('/item/bulk')} />
       <Tool label="🧾  Import order" onPress={() => router.push('/import')} />
       <Tool label={`🧺  Declutter${declutterCount ? ` (${declutterCount})` : ''}`} onPress={() => router.push('/declutter')} />
     </ScrollView>
+    ) : (
+      <Text style={styles.viewOnly}>👀  View only — {viewing?.name} shared this closet with you.</Text>
+    )}
     </View>
   );
 
@@ -67,7 +72,7 @@ export default function ClosetScreen() {
           header={toolbar}
         />
       )}
-      <Fab onPress={() => router.push('/item/new')} />
+      {canEdit && <Fab onPress={() => router.push('/item/new')} />}
     </View>
   );
 }
@@ -78,5 +83,6 @@ const styles = StyleSheet.create({
   retryText: { fontFamily: F.semibold },
   tools: { gap: 8, paddingBottom: 6 },
   tool: { backgroundColor: C.surface, borderRadius: R.pill, paddingHorizontal: 14, minHeight: 36, justifyContent: 'center' },
+  viewOnly: { color: C.muted, paddingBottom: 6 },
   toolText: { fontFamily: F.semibold, color: C.accentText },
 });

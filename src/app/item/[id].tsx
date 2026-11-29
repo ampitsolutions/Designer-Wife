@@ -10,6 +10,7 @@ import { refreshCloset } from '@/lib/closet';
 import { today } from '@/lib/dates';
 import { deleteItem, getItem, setItemPhoto, setItemStatus, updateItem, type Item } from '@/lib/items';
 import { deletePhoto, photoUrls, pickPhoto, uploadPhoto } from '@/lib/photos';
+import { usePeople } from '@/lib/people';
 import { listWear, logWear, unlogWear, wornText, type Wear } from '@/lib/wear';
 import { page, PHOTO_MAX_SIZE } from '@/lib/layout';
 import { C, F, R } from '@/theme';
@@ -21,6 +22,7 @@ export default function EditItem() {
   const [values, setValues] = useState<ItemFormValues | null>(null);
   const [wear, setWear] = useState<Wear | undefined>();
   const [busy, setBusy] = useState<'save' | 'delete' | 'photo' | 'wear' | null>(null);
+  const { canManage, nameOf } = usePeople();
 
   const refreshStore = () => item && refreshCloset(item.owner_id);
   const done = () => {
@@ -130,6 +132,7 @@ export default function EditItem() {
     );
   }
 
+  const readOnly = !canManage(item.owner_id);
   const wornToday = wear?.last_worn === today();
   const details = [item.brand, item.size && `Size ${item.size}`, item.retailer, item.purchased_on && `Bought ${item.purchased_on}`]
     .filter(Boolean)
@@ -137,7 +140,12 @@ export default function EditItem() {
 
   return (
     <ScrollView contentContainerStyle={[styles.container, page]} keyboardShouldPersistTaps="handled">
-      {item.status !== 'active' && (
+      {readOnly && (
+        <Banner>
+          <Text style={{ flex: 1 }}>From {nameOf(item.owner_id)}'s closet · view only</Text>
+        </Banner>
+      )}
+      {item.status !== 'active' && !readOnly && (
         <Banner tone="warn">
           <Text style={{ flex: 1 }}>Set aside to {item.status}. Hidden from your closet and outfit ideas.</Text>
           <Pressable onPress={backToCloset} hitSlop={8}>
@@ -153,6 +161,7 @@ export default function EditItem() {
           <Text style={styles.noPhotoText}>No photo yet</Text>
         </View>
       )}
+      {!readOnly && (
       <View style={styles.row}>
         <Button
           title={url ? 'New photo' : 'Take photo'}
@@ -163,9 +172,11 @@ export default function EditItem() {
         />
         <Button title="From library" variant="secondary" onPress={() => changePhoto('library')} disabled={!!busy} />
       </View>
+      )}
 
       <View style={styles.wearRow}>
         <Text style={styles.wearText}>{wornText(wear)}</Text>
+        {!readOnly && (
         <Pressable
           style={[styles.wearBtn, wornToday && styles.wearBtnOn]}
           onPress={toggleWornToday}
@@ -175,11 +186,16 @@ export default function EditItem() {
             {wornToday ? '✓ Worn today' : 'Wore it today'}
           </Text>
         </Pressable>
+        )}
       </View>
       {details ? <Text style={styles.details}>{details}</Text> : null}
 
-      <ItemForm values={values} onChange={setValues} />
-      {item.status === 'active' && (
+      {readOnly ? (
+        <ReadOnlyDetails item={item} />
+      ) : (
+        <ItemForm values={values} onChange={setValues} />
+      )}
+      {item.status === 'active' && !readOnly && (
         <View style={styles.asideRow}>
           <Text style={styles.details}>Not wearing it any more?</Text>
           <Pressable onPress={() => setStatus('donate')} hitSlop={6}>
@@ -190,15 +206,43 @@ export default function EditItem() {
           </Pressable>
         </View>
       )}
+      {!readOnly && (
       <View style={[styles.row, { marginTop: 16 }]}>
         <Button title="Delete" variant="danger" onPress={confirmDelete} busy={busy === 'delete'} disabled={!!busy} />
         <Button title="Save" onPress={save} busy={busy === 'save'} disabled={!!busy} />
       </View>
+      )}
     </ScrollView>
   );
 }
 
+function ReadOnlyDetails({ item }: { item: Item }) {
+  const rows: [string, string | null | undefined][] = [
+    ['Name', item.name],
+    ['Type', item.type],
+    ['Colours', item.colours?.join(', ')],
+    ['Formality', item.formality],
+    ['Seasons', item.seasons?.join(', ')],
+    ['Occasions', item.occasions?.join(', ')],
+    ['Notes', item.notes],
+  ];
+  return (
+    <View style={{ gap: 8 }}>
+      {rows
+        .filter(([, v]) => !!v)
+        .map(([k, v]) => (
+          <View key={k} style={styles.detailRow}>
+            <Text style={styles.details}>{k}</Text>
+            <Text style={styles.detailValue}>{v}</Text>
+          </View>
+        ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  detailRow: { flexDirection: 'row', gap: 12, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border },
+  detailValue: { flex: 1, textAlign: 'right' },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   container: { padding: 16, gap: 12, paddingBottom: 48 },
   photo: { width: '100%', maxWidth: PHOTO_MAX_SIZE, alignSelf: 'center', aspectRatio: 1, borderRadius: R.md, backgroundColor: C.surface },
