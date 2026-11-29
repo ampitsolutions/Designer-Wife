@@ -2,7 +2,7 @@ import { errorText } from '@/lib/errors';
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { applySuggestion, emptyItemForm, fieldsFromForm } from '@/components/ItemForm';
 import { Banner, Button } from '@/components/ui';
 import { AI_CALL_SPACING_MS, BULK_MAX_PHOTOS } from '@/config';
@@ -28,14 +28,23 @@ export default function BulkAdd() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [running, setRunning] = useState(false);
   const stop = useRef(false);
+  // Browsers only open the photo picker after a tap, so the website waits for one.
+  const autoOpen = Platform.OS !== 'web';
+  const [picking, setPicking] = useState(autoOpen);
 
   const patch = (key: string, p: Partial<Row>) =>
     setRows((rs) => rs?.map((r) => (r.key === key ? { ...r, ...p } : r)) ?? rs);
 
   async function choose() {
-    const picked = await pickMany(BULK_MAX_PHOTOS);
+    setPicking(true);
+    let picked: RawPhoto[] = [];
+    try {
+      picked = await pickMany(BULK_MAX_PHOTOS);
+    } finally {
+      setPicking(false);
+    }
     if (!picked.length) {
-      if (!rows) router.back();
+      if (!rows && autoOpen) router.back();
       return;
     }
     const list = picked.map((raw, n) => ({ key: `${Date.now()}-${n}`, raw, status: 'waiting' as Status }));
@@ -79,7 +88,7 @@ export default function BulkAdd() {
   }
 
   useEffect(() => {
-    choose();
+    if (autoOpen) choose();
     return () => {
       stop.current = true;
     };
@@ -97,8 +106,20 @@ export default function BulkAdd() {
     <>
       <Stack.Screen options={{ title: active && !active.isMe ? `Add many for ${active.name}` : 'Add many', gestureEnabled: !running }} />
       {!rows ? (
-        <View style={styles.center}>
-          <ActivityIndicator />
+        <View style={[styles.center, styles.start]}>
+          {picking ? (
+            <ActivityIndicator />
+          ) : (
+            <>
+              <Text style={styles.startTitle}>Add lots of clothes at once</Text>
+              <Text style={styles.startNote}>
+                Pick up to {BULK_MAX_PHOTOS} photos. Each one gets tagged and saved for you.
+              </Text>
+              <View style={styles.row}>
+                <Button title="Choose photos" onPress={choose} />
+              </View>
+            </>
+          )}
         </View>
       ) : (
         <FlatList
@@ -178,6 +199,9 @@ export default function BulkAdd() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  start: { padding: 24, gap: 12 },
+  startTitle: { fontSize: 22, fontFamily: F.display, textAlign: 'center' },
+  startNote: { color: C.muted, textAlign: 'center', maxWidth: 360 },
   list: { padding: 12, gap: 8, paddingBottom: 48 },
   row: { flexDirection: 'row', gap: 10 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12 },
