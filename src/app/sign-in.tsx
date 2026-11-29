@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { LogoMark } from '@/components/Icon';
+import { isGoogleEnabled, signInWithGoogle, takeWebAuthError } from '@/lib/googleAuth';
 import { APP_NAME } from '@/config';
 import { isConfigured, supabase } from '@/lib/supabase';
 import { page } from '@/lib/layout';
@@ -20,6 +21,26 @@ export default function SignIn() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [google, setGoogle] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+
+  useEffect(() => {
+    isGoogleEnabled().then(setGoogle);
+    const err = takeWebAuthError();
+    if (err) setError(err);
+  }, []);
+
+  async function googleSignIn() {
+    setGoogleBusy(true);
+    setError(null);
+    try {
+      const r = await signInWithGoogle();
+      if (r === 'redirecting') return; // page is leaving for Google
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+    setGoogleBusy(false);
+  }
 
   async function signIn() {
     setBusy(true);
@@ -45,6 +66,31 @@ export default function SignIn() {
       {!isConfigured && (
         <Text style={styles.error}>Supabase is not configured. Add your keys to .env.</Text>
       )}
+      {google && (
+        <>
+          <Pressable
+            style={[styles.google, googleBusy && styles.disabled]}
+            onPress={googleSignIn}
+            disabled={googleBusy || busy}
+            accessibilityRole="button"
+            accessibilityLabel="Continue with Google"
+          >
+            {googleBusy ? (
+              <ActivityIndicator color={C.ink} />
+            ) : (
+              <>
+                <Text style={styles.googleG}>G</Text>
+                <Text style={styles.googleText}>Continue with Google</Text>
+              </>
+            )}
+          </Pressable>
+          <View style={styles.orRow}>
+            <View style={styles.orLine} />
+            <Text style={styles.orText}>or use email</Text>
+            <View style={styles.orLine} />
+          </View>
+        </>
+      )}
       <TextInput
         style={styles.input}
         placeholderTextColor={C.muted}
@@ -68,7 +114,7 @@ export default function SignIn() {
       <Pressable
         style={[styles.button, (busy || !email || !password) && styles.disabled]}
         onPress={signIn}
-        disabled={busy || !email || !password}
+        disabled={busy || googleBusy || !email || !password}
       >
         {busy ? <ActivityIndicator color={C.onPrimary} /> : <Text style={styles.buttonText}>Sign in</Text>}
       </Pressable>
@@ -88,5 +134,21 @@ const styles = StyleSheet.create({
   button: { backgroundColor: C.primary, borderRadius: R.pill, minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: 8 },
   disabled: { opacity: 0.5 },
   buttonText: { color: C.onPrimary, fontSize: 15, fontFamily: F.semibold },
+  google: {
+    flexDirection: 'row',
+    gap: 10,
+    borderWidth: 1.5,
+    borderColor: C.borderStrong,
+    backgroundColor: C.card,
+    borderRadius: R.pill,
+    minHeight: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  googleG: { fontFamily: F.semibold, fontSize: 18, color: C.ink },
+  googleText: { color: C.ink, fontSize: 15, fontFamily: F.semibold },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 4 },
+  orLine: { flex: 1, height: 1, backgroundColor: C.border },
+  orText: { color: C.muted, fontFamily: F.body, fontSize: 13 },
   error: { color: C.danger, textAlign: 'center', fontFamily: F.body },
 });
