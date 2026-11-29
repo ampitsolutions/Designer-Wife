@@ -18,7 +18,7 @@ import { createItem } from '@/lib/items';
 import { usePeople } from '@/lib/people';
 import { Stack } from 'expo-router';
 import { deletePhoto, pickPhoto, uploadPhoto, type PreparedPhoto } from '@/lib/photos';
-import { page } from '@/lib/layout';
+import { page, PHOTO_MAX_SIZE } from '@/lib/layout';
 import { C, R } from '@/theme';
 
 type AiState = 'idle' | 'working' | 'done' | 'failed';
@@ -117,7 +117,7 @@ export default function NewItem() {
 
 const styles = StyleSheet.create({
   container: { padding: 16, gap: 12, paddingBottom: 48 },
-  photo: { width: '100%', aspectRatio: 1, borderRadius: R.md, backgroundColor: C.surface },
+  photo: { width: '100%', maxWidth: PHOTO_MAX_SIZE, alignSelf: 'center', aspectRatio: 1, borderRadius: R.md, backgroundColor: C.surface },
   empty: { alignItems: 'center', justifyContent: 'center' },
   emptyText: { color: C.muted },
   row: { flexDirection: 'row', gap: 12 },

@@ -11,7 +11,7 @@ import { today } from '@/lib/dates';
 import { deleteItem, getItem, setItemPhoto, setItemStatus, updateItem, type Item } from '@/lib/items';
 import { deletePhoto, photoUrls, pickPhoto, uploadPhoto } from '@/lib/photos';
 import { listWear, logWear, unlogWear, wornText, type Wear } from '@/lib/wear';
-import { page } from '@/lib/layout';
+import { page, PHOTO_MAX_SIZE } from '@/lib/layout';
 import { C, F, R } from '@/theme';
 
 export default function EditItem() {
@@ -201,7 +201,7 @@ export default function EditItem() {
 const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   container: { padding: 16, gap: 12, paddingBottom: 48 },
-  photo: { width: '100%', aspectRatio: 1, borderRadius: R.md, backgroundColor: C.surface },
+  photo: { width: '100%', maxWidth: PHOTO_MAX_SIZE, alignSelf: 'center', aspectRatio: 1, borderRadius: R.md, backgroundColor: C.surface },
   noPhoto: { alignItems: 'center', justifyContent: 'center' },
   noPhotoText: { color: C.muted },
   row: { flexDirection: 'row', gap: 12 },

@@ -7,7 +7,8 @@ import { Empty, Fab } from '@/components/ui';
 import { usePeople } from '@/lib/people';
 import { ensureUrls } from '@/lib/closet';
 import { listOutfits, setFavourite, type Outfit } from '@/lib/outfits';
-import { page } from '@/lib/layout';
+import { CardRow, toCardRows, type CardSection } from '@/components/CardRows';
+import { useWideLayout, wide } from '@/lib/layout';
 import { C, F, R, T } from '@/theme';
 
 export default function OutfitsScreen() {
@@ -15,6 +16,7 @@ export default function OutfitsScreen() {
   const [outfits, setOutfits] = useState<Outfit[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { columns } = useWideLayout();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -46,23 +48,48 @@ export default function OutfitsScreen() {
   }
 
   // Mine first, then each closet I manage, then outfits others shared with me.
-  type Row = { key: string; outfit: Outfit | null; title?: string };
-  const data: Row[] = [];
-  for (const p of people) {
-    const list = outfits.filter((o) => o.owner_id === p.id);
-    if (!p.isMe && list.length) data.push({ key: `h-${p.id}`, outfit: null, title: `${p.name}'s outfits` });
-    data.push(...list.map((o) => ({ key: o.id, outfit: o })));
+  const sections: CardSection<Outfit>[] = people.map((p) => ({
+    key: p.id,
+    title: p.isMe ? undefined : `${p.name}'s outfits`,
+    items: outfits.filter((o) => o.owner_id === p.id),
+  }));
+  sections.push({ key: 'shared', title: 'Shared with you', items: outfits.filter((o) => !canManage(o.owner_id)) });
+  const data = toCardRows(sections, columns, (o) => o.id);
+
+  function card(o: Outfit) {
+    const isMine = canManage(o.owner_id);
+    return (
+      <Pressable style={styles.row} onPress={() => router.push(`/outfit/${o.id}`)}>
+        <OutfitCollage items={o.items} size={96} />
+        <View style={styles.info}>
+          {o.occasion ? (
+            <Text style={styles.overline} numberOfLines={1}>
+              {o.occasion}
+            </Text>
+          ) : null}
+          <Text style={styles.name} numberOfLines={2}>
+            {o.name || 'Untitled outfit'}
+          </Text>
+          <Text style={styles.meta} numberOfLines={1}>
+            {[isMine && o.shared ? 'Shared' : null, !isMine ? `by ${nameOf(o.owner_id)}` : null].filter(Boolean).join(' · ')}
+          </Text>
+        </View>
+        {isMine && (
+          <Pressable hitSlop={12} onPress={() => toggleFav(o)}>
+            <Text style={styles.star}>{o.is_favourite ? '★' : '☆'}</Text>
+          </Pressable>
+        )}
+      </Pressable>
+    );
   }
-  const shared = outfits.filter((o) => !canManage(o.owner_id));
-  if (shared.length) data.push({ key: 'h-shared', outfit: null, title: 'Shared with you' });
-  data.push(...shared.map((o) => ({ key: o.id, outfit: o })));
 
   return (
     <View style={styles.container}>
       <FlatList
         data={data}
         keyExtractor={(d) => d.key}
-        contentContainerStyle={{ ...page, padding: 12, gap: 12, flexGrow: 1, paddingBottom: 96 }}
+        key={`cols-${columns}`}
+        contentContainerStyle={{ ...wide, padding: 12, gap: 12, flexGrow: 1, paddingBottom: 96 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
         ListHeaderComponent={
           <Pressable style={styles.ideas} onPress={() => router.push('/outfit/ideas')}>
@@ -70,39 +97,9 @@ export default function OutfitsScreen() {
             <Text style={styles.ideasNote}>Tell the AI the occasion and it picks from your closet.</Text>
           </Pressable>
         }
-        renderItem={({ item: d }) => {
-          if (!d.outfit) return <Text style={styles.section}>{d.title}</Text>;
-          const o = d.outfit;
-          const isMine = canManage(o.owner_id);
-          return (
-            <Pressable style={styles.row} onPress={() => router.push(`/outfit/${o.id}`)}>
-              <OutfitCollage items={o.items} size={96} />
-              <View style={styles.info}>
-                {o.occasion ? (
-                  <Text style={styles.overline} numberOfLines={1}>
-                    {o.occasion}
-                  </Text>
-                ) : null}
-                <Text style={styles.name} numberOfLines={2}>
-                  {o.name || 'Untitled outfit'}
-                </Text>
-                <Text style={styles.meta} numberOfLines={1}>
-                  {[
-                    isMine && o.shared ? 'Shared' : null,
-                    !isMine ? `by ${nameOf(o.owner_id)}` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </Text>
-              </View>
-              {isMine && (
-                <Pressable hitSlop={12} onPress={() => toggleFav(o)}>
-                  <Text style={styles.star}>{o.is_favourite ? '★' : '☆'}</Text>
-                </Pressable>
-              )}
-            </Pressable>
-          );
-        }}
+        renderItem={({ item: d }) =>
+          d.items ? <CardRow items={d.items} columns={columns} render={card} /> : <Text style={styles.section}>{d.title}</Text>
+        }
         ListEmptyComponent={
           loading ? undefined : (
             <Empty
@@ -123,7 +120,7 @@ const styles = StyleSheet.create({
   ideasTitle: { fontFamily: F.semibold, fontSize: 16 },
   ideasNote: { color: C.muted },
   section: { ...T.overline, color: C.muted, marginTop: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: R.lg, padding: 16 },
+  row: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: R.lg, padding: 16 },
   info: { flex: 1, gap: 4 },
   name: { ...T.cardTitle },
   overline: { ...T.overline },

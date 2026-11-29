@@ -1,5 +1,6 @@
 import { router, Tabs } from 'expo-router';
 import { Pressable } from 'react-native';
+import { useWideLayout } from '@/lib/layout';
 import { Icon, type IconName } from '@/components/Icon';
 import { C, F } from '@/theme';
 
@@ -8,6 +9,8 @@ const tabIcon =
   ({ color, size }: { color: unknown; size: number }) => <Icon name={name} color={String(color)} size={size} />;
 
 export default function TabsLayout() {
+  // Line the header up with the centred content on iPad / computer screens.
+  const { side } = useWideLayout(16);
   return (
     <Tabs
       screenOptions={{
@@ -19,6 +22,8 @@ export default function TabsLayout() {
         headerShadowVisible: false,
         headerTitleStyle: { fontFamily: F.display, fontSize: 24, color: C.ink },
         headerTitleAlign: 'left',
+        headerTitleContainerStyle: { marginLeft: side },
+        headerRightContainerStyle: { paddingRight: side - 16 },
         sceneStyle: { backgroundColor: C.bg },
         headerRight: () => (
           <Pressable
