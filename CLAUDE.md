@@ -15,7 +15,7 @@ and say only what he must do himself (e.g. run a migration, redeploy a function)
   on iPhone/iPad — avoid native modules Expo Go doesn't bundle (that needs a dev build, see `docs/PHONE_TESTING.md`).
 - **Supabase**: email/password auth (sign-ups disabled; two users), Postgres with row level security, Storage bucket
   `wardrobe-photos` (private, folder per owner id), one Edge Function `stylist` for all AI.
-- **Gemini API** (free tier) called only from the Edge Function. Default model `gemini-3.8-flash`, thinking level `low`.
+- **Gemini API** (free tier) called only from the Edge Function. Default model `gemini-3.5-flash-lite` (fast; 3.8 Flash hung on the free tier), fallbacks `gemini-3.1-flash-lite`, `gemini-3.8-flash`; thinking level `low`.
 - **Open-Meteo** (no key) for weather, called from the app.
 - Cost goal: **$0/month**. Ask before adding anything that could cost money.
 

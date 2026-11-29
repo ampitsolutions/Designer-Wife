@@ -89,10 +89,10 @@ async function gemini(parts: unknown[], schema: S, temperature = 0.4) {
     console.error('GEMINI_API_KEY is not set');
     throw new HttpError(500, 'GEMINI_API_KEY is not set');
   }
-  const primary = Deno.env.get('GEMINI_MODEL') || 'gemini-3.8-flash';
-  const fallbacks = (Deno.env.get('GEMINI_FALLBACK_MODELS') ?? 'gemini-3.5-flash-lite,gemini-3.1-flash-lite')
+  const primary = Deno.env.get('GEMINI_MODEL') || 'gemini-3.5-flash-lite';
+  const fallbacks = (Deno.env.get('GEMINI_FALLBACK_MODELS') ?? 'gemini-3.1-flash-lite,gemini-3.8-flash')
     .split(',').map((m) => m.trim()).filter((m) => m && m !== primary);
-  const attemptMs = Number(Deno.env.get('GEMINI_TIMEOUT_MS')) || 45_000;
+  const attemptMs = Number(Deno.env.get('GEMINI_TIMEOUT_MS')) || 25_000;
   const deadline = Date.now() + (Number(Deno.env.get('GEMINI_TOTAL_MS')) || 110_000);
 
   let lastError: HttpError = new HttpError(502, 'AI request failed');
