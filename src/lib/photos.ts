@@ -2,7 +2,7 @@ import { decode } from 'base64-arraybuffer';
 import * as Crypto from 'expo-crypto';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import { Alert } from 'react-native';
+import { Alert } from '@/lib/alert';
 import { PHOTO_JPEG_QUALITY, PHOTO_MAX_WIDTH, PHOTO_URL_TTL, STORAGE_BUCKET } from '@/config';
 import { supabase } from './supabase';
 

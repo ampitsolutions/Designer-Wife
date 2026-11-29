@@ -1,7 +1,8 @@
 import { errorText } from '@/lib/errors';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import {ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 import { Button } from '@/components/ui';
 import { APP_NAME } from '@/config';
 import { clearCloset } from '@/lib/closet';

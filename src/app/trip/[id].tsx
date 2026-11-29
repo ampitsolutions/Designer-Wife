@@ -1,7 +1,8 @@
 import { errorText } from '@/lib/errors';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 import { ItemThumb } from '@/components/ItemThumb';
 import { Banner, Button } from '@/components/ui';
 import { planTrip } from '@/lib/ai';

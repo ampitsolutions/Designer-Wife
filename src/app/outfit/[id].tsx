@@ -1,7 +1,8 @@
 import { errorText } from '@/lib/errors';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 import { OutfitEditor } from '@/components/OutfitEditor';
 import { ensureUrls } from '@/lib/closet';
 import { getOutfit, type Outfit } from '@/lib/outfits';

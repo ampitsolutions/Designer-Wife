@@ -1,7 +1,8 @@
 import { errorText } from '@/lib/errors';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 import { ClosetBrowser } from '@/components/ClosetBrowser';
 import { ItemThumb } from '@/components/ItemThumb';
 import { Button } from '@/components/ui';

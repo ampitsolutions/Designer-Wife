@@ -1,6 +1,6 @@
 # Designer Wife
 
-Private iOS/Android app for two people to catalogue clothes, build outfits and plan trip packing.
+Private iOS/Android app (and website) for two people to catalogue clothes, build outfits and plan trip packing.
 
 **Stack:** Expo (React Native, TypeScript) · Supabase (auth, Postgres, photo storage) · Gemini API (free tier)
 
@@ -18,6 +18,7 @@ Private iOS/Android app for two people to catalogue clothes, build outfits and p
 - [x] Import from an online order: screenshots, PDF receipt or pasted email text
 - [x] Manage someone else's closet (Settings → give access); matching couple looks; trip plans for both
 - [x] App icon and splash
+- [x] Website version on GitHub Pages, same data and sign-in as the app (see [docs/WEBSITE.md](docs/WEBSITE.md))
 - [ ] Background removal (needs an installed build, see docs/PHONE_TESTING.md)
 
 ## Setup (one time)
