@@ -82,3 +82,19 @@ export async function deleteItem(id: string) {
   const { error } = await supabase.from('items').delete().eq('id', id);
   if (error) throw error;
 }
+
+/**
+ * Update an existing item with a newer copy of it (from the duplicate check).
+ * Details are merged; a new photo replaces the old one, which is returned so the caller can delete it.
+ */
+export async function mergeIntoItem(
+  existing: Item,
+  merged: ItemFields & ItemExtras,
+  newPhotoKey: string | null,
+): Promise<{ oldPhotoKey: string | null }> {
+  const patch: Record<string, unknown> = { ...merged };
+  if (newPhotoKey) patch.photo_key = newPhotoKey;
+  const { error } = await supabase.from('items').update(patch).eq('id', existing.id);
+  if (error) throw error;
+  return { oldPhotoKey: newPhotoKey && existing.photo_key !== newPhotoKey ? existing.photo_key : null };
+}

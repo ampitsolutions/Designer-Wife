@@ -8,14 +8,27 @@ import { Banner, Button } from '@/components/ui';
 import { AI_CALL_SPACING_MS, BULK_MAX_PHOTOS } from '@/config';
 import { suggestTags, withRetry } from '@/lib/ai';
 import { usePeople } from '@/lib/people';
-import { refreshCloset } from '@/lib/closet';
-import { createItem } from '@/lib/items';
+import { loadCloset, refreshCloset } from '@/lib/closet';
+import { buildDupIndex, findSimilar, mergeFields, type DupIndex } from '@/lib/dedupe';
+import { createItem, deleteItem, getItem, mergeIntoItem, type Item, type ItemFields } from '@/lib/items';
+import { Alert } from '@/lib/alert';
 import { deletePhoto, pickMany, prepare, uploadPhoto, type RawPhoto } from '@/lib/photos';
 import { page } from '@/lib/layout';
 import { C, F } from '@/theme';
 
 type Status = 'waiting' | 'working' | 'done' | 'no-tags' | 'failed';
-type Row = { key: string; raw: RawPhoto; status: Status; itemId?: string; name?: string; error?: string };
+type Row = {
+  key: string;
+  raw: RawPhoto;
+  status: Status;
+  itemId?: string;
+  name?: string;
+  error?: string;
+  /** A similar item that was already in the closet, until you choose. */
+  similar?: Item;
+  fields?: ItemFields;
+  photoKey?: string;
+};
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -49,6 +62,13 @@ export default function BulkAdd() {
     stop.current = false;
     setRunning(true);
     let lastAi = 0;
+    // Duplicate check runs on the closet in memory; built once per run.
+    let index: DupIndex | null = null;
+    try {
+      index = buildDupIndex(await loadCloset(owner));
+    } catch {
+      index = null;
+    }
     for (const row of list) {
       if (stop.current) break;
       patch(row.key, { status: 'working' });
@@ -67,8 +87,10 @@ export default function BulkAdd() {
           tagged = false;
         }
         key = await uploadPhoto(owner, photo);
-        const itemId = await createItem({ ...fieldsFromForm(values), photo_key: key, source: 'bulk', owner_id: owner });
-        patch(row.key, { status: tagged ? 'done' : 'no-tags', itemId, name: values.name || undefined });
+        const fields = fieldsFromForm(values);
+        const itemId = await createItem({ ...fields, photo_key: key, source: 'bulk', owner_id: owner });
+        const similar = index && tagged ? findSimilar(index, fields)[0]?.item : undefined;
+        patch(row.key, { status: tagged ? 'done' : 'no-tags', itemId, name: values.name || undefined, similar, fields, photoKey: key });
       } catch (e) {
         if (key) await deletePhoto(key).catch(() => {});
         patch(row.key, { status: 'failed', error: errorText(e) });
@@ -76,6 +98,21 @@ export default function BulkAdd() {
     }
     setRunning(false);
     refreshCloset(owner);
+  }
+
+  // Fold the new copy into the existing item: its photo and details move over, the new copy is removed.
+  async function updateExisting(r: Row) {
+    if (!r.similar || !r.itemId || !r.fields) return;
+    try {
+      const existing = await getItem(r.similar.id);
+      const { oldPhotoKey } = await mergeIntoItem(existing, mergeFields(existing, r.fields), r.photoKey ?? null);
+      await deleteItem(r.itemId);
+      if (oldPhotoKey) await deletePhoto(oldPhotoKey).catch(() => {});
+      patch(r.key, { similar: undefined, itemId: existing.id, name: `Updated: ${existing.name || r.name || 'item'}` });
+      refreshCloset(existing.owner_id);
+    } catch (e) {
+      Alert.alert('Could not update', errorText(e));
+    }
   }
 
   useEffect(() => {
@@ -92,6 +129,7 @@ export default function BulkAdd() {
   );
   const finished = counts.done + counts['no-tags'] + counts.failed;
   const failed = (rows ?? []).filter((r) => r.status === 'failed');
+  const similarCount = (rows ?? []).filter((r) => r.similar).length;
 
   return (
     <>
@@ -119,6 +157,7 @@ export default function BulkAdd() {
                   <Text style={{ flexShrink: 1 }}>
                     Added {counts.done + counts['no-tags']} of {rows.length}.
                     {counts['no-tags'] ? ` ${counts['no-tags']} need details (AI couldn't read them).` : ''}
+                    {similarCount ? ` ${similarCount} look like clothes you already have — choose below.` : ''}
                     {counts.failed ? ` ${counts.failed} failed.` : ''}
                     {counts.waiting ? ` ${counts.waiting} not started.` : ''}
                   </Text>
@@ -166,8 +205,23 @@ export default function BulkAdd() {
                           : ''}
                 </Text>
               </View>
+              {r.similar && !running ? (
+                <View style={styles.dup}>
+                  <Text style={styles.dupText} numberOfLines={1}>
+                    Like your {r.similar.name || 'item'}
+                  </Text>
+                  <View style={styles.row}>
+                    <Text style={styles.link} onPress={() => updateExisting(r)}>
+                      Update it
+                    </Text>
+                    <Text style={styles.link} onPress={() => patch(r.key, { similar: undefined })}>
+                      Keep both
+                    </Text>
+                  </View>
+                </View>
+              ) : null}
               {r.status === 'working' && <ActivityIndicator size="small" />}
-              {(r.status === 'done' || r.status === 'no-tags') && <Text style={styles.tick}>✓</Text>}
+              {(r.status === 'done' || r.status === 'no-tags') && !r.similar && <Text style={styles.tick}>✓</Text>}
             </Pressable>
           )}
         />
@@ -185,5 +239,8 @@ const styles = StyleSheet.create({
   name: { fontSize: 16, fontFamily: F.semibold },
   status: { color: C.muted, fontSize: 13 },
   bad: { color: C.danger },
+  dup: { alignItems: 'flex-end', gap: 2, maxWidth: 170 },
+  dupText: { color: C.muted, fontSize: 12 },
+  link: { color: C.accentText, fontFamily: F.semibold, fontSize: 13 },
   tick: { color: C.accentText, fontSize: 18, fontFamily: F.display },
 });
