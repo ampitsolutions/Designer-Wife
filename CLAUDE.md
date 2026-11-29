@@ -26,6 +26,8 @@ npm install
 npx expo start -c          # dev server (scan QR with Expo Go)
 npx expo start --tunnel    # when phone isn't on the same Wi-Fi
 npx tsc --noEmit           # typecheck — run before every commit
+npm run dev                # Expo Go using the DEV database
+npm test                   # logic tests (tests/*.test.ts)
 npx expo export --platform ios --output-dir /tmp/exp   # bundle check
 deno check supabase/functions/stylist/index.ts          # check the Edge Function
 ```
@@ -62,6 +64,7 @@ supabase/functions/stylist/index.ts   the only Edge Function
 assets/DESIGN.md         design system (neon green) — source of truth for UI
 docs/PHONE_TESTING.md    Expo Go vs installed build
 docs/WEBSITE.md          website (GitHub Pages) setup; .github/workflows/deploy-web.yml builds it
+docs/DEV_ENVIRONMENT.md  dev Supabase, preview site, tests (config/dev.json, e2e/, tests/, scripts/with-dev.js)
 ```
 
 ## Rules and conventions
@@ -91,7 +94,12 @@ docs/WEBSITE.md          website (GitHub Pages) setup; .github/workflows/deploy-
   `EXPO_WEB_BASE_URL=/Designer-Wife npx expo export --platform web`.
 - **Copy/voice**: like a stylish best friend — warm, short sentences, suggest, never scold.
 - **Workflow**: small commits, one feature per branch, typecheck + bundle check before pushing, update README status.
-  Run pure-logic tests with `npx tsx` for helpers in `src/lib` that don't import React Native.
+  Run pure-logic tests with `npx tsx` for helpers in `src/lib` that don't import React Native (put them in `tests/`).
+- **Dev first** (`docs/DEV_ENVIRONMENT.md`): apply database changes to the DEV Supabase project
+  (`hqkcryylcspufrrwsuoo`, Designer-Wife-dev) first, never straight to production (`mczocysxbxiukdbpayhx`).
+  Add/extend browser tests in `e2e/` for new UI; the PR **Test** workflow runs them against dev.
+  To let the owner try a branch, push it to `preview` (live at /Designer-Wife/preview/, dev data).
+  Apply the migration to production only when the owner says ship, then merge.
 
 ## Current state (Nov 2026)
 

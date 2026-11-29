@@ -9,10 +9,12 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ActivityIndicator, Dimensions, View } from 'react-native';
+import { ActivityIndicator, Dimensions, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { IS_DEV_DATA } from '@/config';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { isTabletSize } from '@/lib/layout';
-import { C, F } from '@/theme';
+import { C, F, R } from '@/theme';
 
 function RootStack() {
   const { session, loading } = useAuth();
@@ -86,6 +88,22 @@ export default function RootLayout() {
     <AuthProvider>
       <StatusBar style="dark" />
       <RootStack />
+      {IS_DEV_DATA && <DevBadge />}
     </AuthProvider>
   );
 }
+
+/** Marks builds that use the dev database, so a test version is never mistaken for the real app. */
+function DevBadge() {
+  const insets = useSafeAreaInsets();
+  return (
+    <View pointerEvents="none" style={[badge.wrap, { top: insets.top + 4 }]}>
+      <Text style={badge.text}>TEST VERSION · dev data</Text>
+    </View>
+  );
+}
+
+const badge = StyleSheet.create({
+  wrap: { position: 'absolute', alignSelf: 'center', backgroundColor: C.warnBg, borderRadius: R.pill, paddingHorizontal: 10, paddingVertical: 3, borderWidth: 1, borderColor: C.borderStrong },
+  text: { fontFamily: F.semibold, fontSize: 11, color: C.ink, letterSpacing: 0.5 },
+});

@@ -8,6 +8,7 @@ Private iOS/Android app (and website) for two people to catalogue clothes, build
 
 - [x] Sign-in, database with privacy rules
 - [x] Google sign-in (switch on in Supabase first, see [docs/GOOGLE_SIGN_IN.md](docs/GOOGLE_SIGN_IN.md))
+- [x] Dev environment: dev database, preview site, automatic tests (see [docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md))
 - [x] Closet: photo, compress, upload, browse, edit/delete
 - [x] AI tagging: name, type, colours, tags, occasions, formality, seasons
 - [x] Closet search and filters (type, colour, occasion, season)

@@ -1,0 +1,6 @@
+{
+  "_note": "Dev Supabase project (Designer-Wife-dev). Safe to commit: the anon key is public and row level security protects the data. Test logins: neel.test@example.com and bhargavi.test@example.com (password in GitHub secret DEV_TEST_PASSWORD).",
+  "EXPO_PUBLIC_SUPABASE_URL": "https://hqkcryylcspufrrwsuoo.supabase.co",
+  "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhxa2NyeXlsY3NwdWZycndzdW9vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5ODc3MTksImV4cCI6MjExMTU2MzcxOX0.Pv33hjDrd7KkMoxKMfbaCIhvzvvzzfI2_BuG2T9sJvo",
+  "EXPO_PUBLIC_APP_ENV": "dev"
+}

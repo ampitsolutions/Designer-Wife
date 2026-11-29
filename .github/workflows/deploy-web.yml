@@ -1,5 +1,6 @@
 # Builds the website version of the app and publishes it to GitHub Pages (free) on every push to main.
 # Same Supabase project as the phone app, so the same data and the same sign-in.
+# Also publishes the `preview` branch (if any) at /preview/ using the DEV Supabase project — see docs/DEV_ENVIRONMENT.md.
 # One-time setup: see docs/WEBSITE.md (turn on Pages + two repo secrets).
 name: Deploy website
 
@@ -52,8 +53,27 @@ jobs:
         run: |
           npx expo export --platform web --output-dir dist
           # One-page app: send every unknown path (deep links, refresh) back to the app.
-          cp dist/index.html dist/404.html
+          # Preview deep links can't be served from the root 404 page, so they go to the preview's home.
+          PREVIEW="/${{ github.event.repository.name }}/preview/"
+          { echo "<script>if(location.pathname.indexOf('$PREVIEW')===0&&location.pathname!=='$PREVIEW'){location.replace('$PREVIEW')}</script>"; cat dist/index.html; } > dist/404.html
           touch dist/.nojekyll
+
+      - name: Check for preview branch
+        id: preview
+        run: |
+          if git ls-remote --exit-code --heads origin preview >/dev/null; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Build preview (dev data)
+        if: steps.preview.outputs.exists == 'true'
+        env:
+          EXPO_WEB_BASE_URL: /${{ github.event.repository.name }}/preview
+        run: |
+          git fetch --depth=1 origin preview
+          git worktree add ../preview-src FETCH_HEAD
+          cd ../preview-src
+          npm ci
+          node scripts/with-dev.js npx expo export --platform web --output-dir "$GITHUB_WORKSPACE/dist/preview"
+          echo "Preview (dev data): /preview/ from $(git log -1 --pretty='%h %s')" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-pages-artifact@v3
         with:

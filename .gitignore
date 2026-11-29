@@ -43,3 +43,6 @@ yarn-error.*
 # secrets (never commit)
 .env
 supabase/.temp/
+dist/
+playwright-report/
+test-results/

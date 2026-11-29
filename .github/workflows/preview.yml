@@ -1,0 +1,21 @@
+# Pushing to the `preview` branch republishes the website so /preview/ shows that branch (with DEV data).
+# Pages only deploys from main, so this asks the main deploy to run.
+name: Publish preview
+
+on:
+  push:
+    branches: [preview]
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run deploy-web.yml --repo "$GITHUB_REPOSITORY" --ref main
+          echo "Website redeploy started. Preview: https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/preview/" >> "$GITHUB_STEP_SUMMARY"
