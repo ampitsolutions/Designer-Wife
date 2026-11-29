@@ -34,6 +34,7 @@
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3"
   },
@@ -42,7 +43,11 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "dev": "node scripts/with-dev.js expo start -c",
+    "dev:web": "node scripts/with-dev.js expo start --web",
+    "test": "for f in tests/*.test.ts; do npx tsx \"$f\" || exit 1; done",
+    "test:e2e": "node scripts/with-dev.js sh -c \"EXPO_WEB_BASE_URL=/Designer-Wife npx expo export --platform web --output-dir dist && npx playwright test\""
   },
   "private": true
 }
