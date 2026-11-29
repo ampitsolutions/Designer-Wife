@@ -1,7 +1,8 @@
 import { errorText } from '@/lib/errors';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import {FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 import { ItemThumb } from '@/components/ItemThumb';
 import { Empty } from '@/components/ui';
 import { KEEP_SNOOZE_MONTHS } from '@/config';

@@ -1,7 +1,8 @@
 import { errorText } from '@/lib/errors';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import {Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 import { useCloset } from '@/lib/closet';
 import { usePeople } from '@/lib/people';
 import { PersonSwitcher } from './PersonSwitcher';

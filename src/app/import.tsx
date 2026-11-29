@@ -5,7 +5,8 @@ import { File } from 'expo-file-system';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 import { applySuggestion, emptyItemForm, fieldsFromForm } from '@/components/ItemForm';
 import { Banner, Button } from '@/components/ui';
 import { readOrder, type OrderLine } from '@/lib/ai';
@@ -47,7 +48,8 @@ export default function ImportOrder() {
       if (res.canceled || !res.assets[0]) return;
       const a = res.assets[0];
       if (a.size && a.size > MAX_PDF_BYTES) return Alert.alert('PDF too large', 'Use a PDF under 8 MB, or take screenshots instead.');
-      const buf = await new File(a.uri).arrayBuffer();
+      // Web gives a browser File; phones give a local file path.
+      const buf = a.file ? await a.file.arrayBuffer() : await new File(a.uri).arrayBuffer();
       setPdf({ name: a.name, data: encode(buf) });
     } catch (e) {
       Alert.alert('Could not open PDF', errorText(e));

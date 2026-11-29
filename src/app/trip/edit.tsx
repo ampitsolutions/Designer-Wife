@@ -1,7 +1,8 @@
 import { errorText } from '@/lib/errors';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 import { DateField } from '@/components/DateField';
 import { Button } from '@/components/ui';
 import { MAX_TRIP_DAYS } from '@/config';

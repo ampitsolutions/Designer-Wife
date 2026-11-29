@@ -1,7 +1,8 @@
 import { errorText } from '@/lib/errors';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, RefreshControl, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
+import {Pressable, RefreshControl, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert } from '@/lib/alert';
 import { ItemThumb } from '@/components/ItemThumb';
 import { Empty } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
