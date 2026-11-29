@@ -80,14 +80,40 @@ function closetText(closet: ClosetItem[]) {
     .join('\n');
 }
 
+// Errors worth trying again on another model: rate limit, overloaded, server error, timeout.
+const RETRYABLE = new Set([429, 500, 502, 503, 504]);
+
 async function gemini(parts: unknown[], schema: S, temperature = 0.4) {
   const apiKey = Deno.env.get('GEMINI_API_KEY');
   if (!apiKey) {
     console.error('GEMINI_API_KEY is not set');
     throw new HttpError(500, 'GEMINI_API_KEY is not set');
   }
-  const model = Deno.env.get('GEMINI_MODEL') || 'gemini-3.8-flash';
-  const timeoutMs = Number(Deno.env.get('GEMINI_TIMEOUT_MS')) || 55_000;
+  const primary = Deno.env.get('GEMINI_MODEL') || 'gemini-3.8-flash';
+  const fallbacks = (Deno.env.get('GEMINI_FALLBACK_MODELS') ?? 'gemini-3.5-flash-lite,gemini-3.1-flash-lite')
+    .split(',').map((m) => m.trim()).filter((m) => m && m !== primary);
+  const attemptMs = Number(Deno.env.get('GEMINI_TIMEOUT_MS')) || 45_000;
+  const deadline = Date.now() + (Number(Deno.env.get('GEMINI_TOTAL_MS')) || 110_000);
+
+  let lastError: HttpError = new HttpError(502, 'AI request failed');
+  for (const [i, model] of [primary, ...fallbacks].entries()) {
+    const remaining = deadline - Date.now();
+    if (remaining < 5_000) break;
+    try {
+      return await geminiOnce(apiKey, model, parts, schema, temperature, Math.min(attemptMs, remaining));
+    } catch (e) {
+      if (!(e instanceof HttpError)) throw e;
+      // A fallback model that doesn't exist (404) is skipped; a bad request (400) won't be fixed by another model.
+      const skippable = i > 0 && (e.status === 404 || e.status === 400);
+      if (!RETRYABLE.has(e.status) && !skippable) throw e;
+      if (!skippable) lastError = e;
+      console.warn(`Gemini ${model} failed (${e.status}); trying next model`);
+    }
+  }
+  throw lastError;
+}
+
+async function geminiOnce(apiKey: string, model: string, parts: unknown[], schema: S, temperature: number, timeoutMs: number) {
   // Gemini 3 "thinks" at high effort by default, which is slow; this app needs quick, simple answers.
   const thinking = model.startsWith('gemini-3') ? { thinkingConfig: { thinkingLevel: Deno.env.get('GEMINI_THINKING') || 'low' } } : {};
 
@@ -114,9 +140,10 @@ async function gemini(parts: unknown[], schema: S, temperature = 0.4) {
   }
   console.log(`Gemini ${model} replied ${res.status} in ${Date.now() - started} ms`);
   if (!res.ok) {
-    console.error('Gemini error', res.status, await res.text());
+    console.error('Gemini error', model, res.status, (await res.text()).slice(0, 1500));
     if (res.status === 429) throw new HttpError(429, 'AI is busy, try again in a minute');
-    throw new HttpError(502, `AI request failed (${res.status})`);
+    if (res.status === 503) throw new HttpError(503, 'AI is overloaded, try again shortly');
+    throw new HttpError(res.status >= 500 ? 502 : res.status, `AI request failed (${res.status})`);
   }
   const data = await res.json();
   // Thinking models may return "thought" parts first; use only the answer text.
@@ -126,7 +153,7 @@ async function gemini(parts: unknown[], schema: S, temperature = 0.4) {
     .join('');
   const text = answer.trim();
   if (!text) {
-    console.error('Gemini returned no answer', JSON.stringify(data).slice(0, 1500));
+    console.error('Gemini returned no answer', model, JSON.stringify(data).slice(0, 1500));
     throw new HttpError(502, 'AI returned no result');
   }
   try {

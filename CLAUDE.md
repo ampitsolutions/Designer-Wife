@@ -69,7 +69,7 @@ docs/PHONE_TESTING.md    Expo Go vs installed build
   secondary outline, soft, danger). Center long pages with `page` from `src/lib/layout.ts` (iPad).
 - **Config over hard-coding**: put tunable values in `src/config.ts` or env/secrets.
 - **Secrets**: never commit `.env` or keys. App only has `EXPO_PUBLIC_SUPABASE_URL` / `_ANON_KEY`.
-  Gemini key lives only as Supabase secret `GEMINI_API_KEY` (optional `GEMINI_MODEL`, `GEMINI_THINKING`, `GEMINI_TIMEOUT_MS`).
+  Gemini key lives only as Supabase secret `GEMINI_API_KEY` (optional `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, `GEMINI_THINKING`, `GEMINI_TIMEOUT_MS`, `GEMINI_TOTAL_MS`).
 - **Data access**: screens call `src/lib/*` functions, not Supabase directly. After changing items, call
   `refreshCloset(ownerId)`.
 - **Ownership**: items, outfits, wear logs, packing lines and trip-day items have an owner. When acting in a closet

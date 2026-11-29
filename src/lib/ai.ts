@@ -37,10 +37,11 @@ export async function withRetry<T>(fn: () => Promise<T>, tries = 3, waitMs = 20_
 }
 
 /** Longest the app waits for an AI answer before giving up (trip plans take longer). */
-const TIMEOUT_MS: Record<string, number> = { tag: 70_000, outfits: 90_000, order: 120_000, trip: 140_000 };
+// The server tries a backup model when the main one is busy (up to ~110 s), so wait a little longer than that.
+const TIMEOUT_MS: Record<string, number> = { tag: 120_000, outfits: 120_000, order: 130_000, trip: 140_000 };
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
-  const ms = TIMEOUT_MS[String(body.action)] ?? 90_000;
+  const ms = TIMEOUT_MS[String(body.action)] ?? 120_000;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error('The AI took too long. Try again.')), ms);
@@ -53,7 +54,7 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
     const ctx = (error as { context?: Response }).context;
     if (ctx && typeof ctx.json === 'function') {
       const msg = await ctx.json().then((j: { error?: string }) => j?.error).catch(() => null);
-      if (ctx.status === 429) throw new AiBusyError(msg || 'AI is busy, try again in a minute');
+      if (ctx.status === 429 || ctx.status === 503) throw new AiBusyError(msg || 'AI is busy, try again in a minute');
       if (msg) throw new Error(msg);
     }
     throw error;
