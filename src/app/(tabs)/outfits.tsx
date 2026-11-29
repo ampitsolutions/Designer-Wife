@@ -12,7 +12,7 @@ import { useWideLayout, wide } from '@/lib/layout';
 import { C, F, R, T } from '@/theme';
 
 export default function OutfitsScreen() {
-  const { people, canManage, nameOf } = usePeople();
+  const { viewable, canManage, nameOf } = usePeople();
   const [outfits, setOutfits] = useState<Outfit[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,13 +47,13 @@ export default function OutfitsScreen() {
     }
   }
 
-  // Mine first, then each closet I manage, then outfits others shared with me.
-  const sections: CardSection<Outfit>[] = people.map((p) => ({
+  // Mine first, then each closet shared with me, then single outfits others shared.
+  const sections: CardSection<Outfit>[] = viewable.map((p) => ({
     key: p.id,
     title: p.isMe ? undefined : `${p.name}'s outfits`,
     items: outfits.filter((o) => o.owner_id === p.id),
   }));
-  sections.push({ key: 'shared', title: 'Shared with you', items: outfits.filter((o) => !canManage(o.owner_id)) });
+  sections.push({ key: 'shared', title: 'Shared with you', items: outfits.filter((o) => !viewable.some((p) => p.id === o.owner_id)) });
   const data = toCardRows(sections, columns, (o) => o.id);
 
   function card(o: Outfit) {

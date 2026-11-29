@@ -57,7 +57,7 @@ src/lib/                 data + logic (no UI):
   weather.ts dates.ts filters.ts declutter.ts repeats.ts layout.ts   pure helpers
 src/theme.ts             design tokens (C colours, F fonts, S spacing, R radius, T text styles, input)
 src/config.ts            app settings (types, seasons, limits, AI function name, declutter months…)
-supabase/migrations/     0001…0007 SQL, run in order in the Supabase SQL Editor
+supabase/migrations/     0001…0008 SQL, run in order in the Supabase SQL Editor
 supabase/functions/stylist/index.ts   the only Edge Function
 assets/DESIGN.md         design system (neon green) — source of truth for UI
 docs/PHONE_TESTING.md    Expo Go vs installed build
@@ -98,7 +98,7 @@ docs/WEBSITE.md          website (GitHub Pages) setup; .github/workflows/deploy-
 Built: sign-in (email + Google); closet (photo, compress, upload, AI tagging, search/filters, add many, import order, edit/delete);
 wear tracking + declutter; outfits (builder, favourites, share, AI ideas incl. "Together" matching looks);
 trips (dates, itinerary, share, weather, AI day plan + packing for everyone you manage); calendar with repeat
-warnings; managing someone else's closet; iPad layout; neon-green design system, icons, splash.
+warnings; sharing closets (view-only or edit); iPad layout; neon-green design system, icons, splash.
 
 Not done: on-device background removal (needs dev build); forwarding order emails (needs inbound email);
 installed build / TestFlight (no paid Apple account — Developer Mode only).
