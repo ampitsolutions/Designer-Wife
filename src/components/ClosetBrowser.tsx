@@ -12,15 +12,15 @@ import {
   View,
 } from 'react-native';
 import { CLOTHING_TYPES, SEASONS } from '@/config';
-import { gridColumns } from '@/lib/layout';
 import { activeFilterCount, distinctValues, emptyFilter, filterItems, type ClosetFilter } from '@/lib/filters';
 import type { Item } from '@/lib/items';
 import { Button } from './ui';
 import { ItemThumb } from './ItemThumb';
-import { page } from '@/lib/layout';
+import { gridColumns, page, TILE_TARGET, TILE_TARGET_TABLET, useIsTablet, wide, WIDE_MAX_WIDTH } from '@/lib/layout';
 import { C, F, input as inputBase, R } from '@/theme';
 
 const GAP = 4;
+const GAP_TABLET = 10;
 
 function Chips({
   options,
@@ -79,12 +79,15 @@ export function ClosetBrowser({
   const occasions = useMemo(() => distinctValues(items, (i) => i.occasions).slice(0, 24), [items]);
   const usedTypes = useMemo(() => CLOTHING_TYPES.filter((t) => items.some((i) => i.type === t)), [items]);
   const nFilters = activeFilterCount(filter);
-  const columns = gridColumns(width);
-  const size = Math.floor((width - GAP * (columns + 1)) / columns);
+  const tablet = useIsTablet();
+  const gap = tablet ? GAP_TABLET : GAP;
+  const gridWidth = Math.min(width, WIDE_MAX_WIDTH);
+  const columns = gridColumns(gridWidth, tablet ? TILE_TARGET_TABLET : TILE_TARGET);
+  const size = Math.floor((gridWidth - gap * (columns + 1)) / columns);
 
   return (
     <View style={styles.container} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      <View style={styles.searchRow}>
+      <View style={[styles.searchRow, wide, tablet && styles.padTablet]}>
         <TextInput
           style={styles.search}
           placeholder="Search name, colour, tag…"
@@ -101,7 +104,7 @@ export function ClosetBrowser({
       </View>
 
       {usedTypes.length > 1 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.typeBar}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[wide, { flexGrow: 0 }]} contentContainerStyle={[styles.typeBar, tablet && styles.padTablet]}>
           {usedTypes.map((t) => {
             const on = filter.types.includes(t);
             return (
@@ -122,8 +125,8 @@ export function ClosetBrowser({
         keyExtractor={(i) => i.id}
         key={`cols-${columns}`}
         numColumns={columns}
-        contentContainerStyle={{ padding: GAP, gap: GAP, flexGrow: 1, paddingBottom: 96 }}
-        columnWrapperStyle={{ gap: GAP }}
+        contentContainerStyle={{ ...wide, padding: gap, gap, flexGrow: 1, paddingBottom: 96 }}
+        columnWrapperStyle={{ gap }}
         keyboardDismissMode="on-drag"
         refreshControl={onRefresh ? <RefreshControl refreshing={!!loading} onRefresh={onRefresh} /> : undefined}
         ListHeaderComponent={header}
@@ -176,6 +179,7 @@ export function ClosetBrowser({
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
+  padTablet: { paddingHorizontal: GAP_TABLET },
   searchRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 8, paddingTop: 8 },
   search: { ...inputBase, flex: 1 },
   filterBtn: { borderWidth: 1, borderColor: C.borderStrong, borderRadius: 10, paddingHorizontal: 12, justifyContent: 'center' },

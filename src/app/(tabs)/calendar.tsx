@@ -8,7 +8,8 @@ import { ensureUrls } from '@/lib/closet';
 import { formatDate, today } from '@/lib/dates';
 import { findRepeats, listEvents, repeatText, type CalendarEvent } from '@/lib/events';
 import { listOutfits, type Outfit } from '@/lib/outfits';
-import { page } from '@/lib/layout';
+import { CardRow } from '@/components/CardRows';
+import { chunk, useWideLayout, wide } from '@/lib/layout';
 import { C, F, R } from '@/theme';
 
 const monthTitle = (d: string) =>
@@ -20,6 +21,7 @@ export default function CalendarScreen() {
   const [loading, setLoading] = useState(true);
   const [showPast, setShowPast] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { columns } = useWideLayout();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -44,18 +46,35 @@ export default function CalendarScreen() {
 
   const now = today();
   const visible = showPast ? [...events].reverse().filter((e) => e.event_date < now) : events.filter((e) => e.event_date >= now);
-  const sections: { title: string; data: CalendarEvent[] }[] = [];
+  const months: { title: string; data: CalendarEvent[] }[] = [];
   for (const e of visible) {
     const title = monthTitle(e.event_date);
-    const last = sections[sections.length - 1];
+    const last = months[months.length - 1];
     if (last?.title === title) last.data.push(e);
-    else sections.push({ title, data: [e] });
+    else months.push({ title, data: [e] });
   }
+  // Events sit 1-3 to a row depending on screen width.
+  const sections = months.map((m) => ({ title: m.title, data: chunk(m.data, columns) }));
+  const eventRow = (e: CalendarEvent) => {
+    const outfit = outfits.find((o) => o.id === e.outfit_id);
+    const repeat = findRepeats(events, e.outfit_id, e.event_date, e.id)[0];
+    return (
+      <Pressable style={styles.row} onPress={() => router.push({ pathname: '/event/edit', params: { id: e.id } })}>
+        {outfit ? <OutfitCollage items={outfit.items} size={64} /> : <View style={styles.noOutfit}><Text style={styles.noOutfitText}>No outfit</Text></View>}
+        <View style={styles.info}>
+          <Text style={styles.title} numberOfLines={1}>{e.title}</Text>
+          <Text style={styles.meta}>{formatDate(e.event_date)}{outfit ? ` · ${outfit.name || 'Outfit'}` : ''}</Text>
+          {repeat && <Text style={styles.repeat}>⚠︎ {repeatText(repeat)}</Text>}
+        </View>
+      </Pressable>
+    );
+  };
+
   const pastCount = events.filter((e) => e.event_date < now).length;
 
   return (
     <View style={styles.container}>
-      <View style={[page, { paddingHorizontal: 12 }]}>
+      <View style={[wide, { paddingHorizontal: 12 }]}>
       <View style={styles.toggle}>
         {(['Upcoming', `Past${pastCount ? ` (${pastCount})` : ''}`] as const).map((label, i) => {
           const on = showPast === (i === 1);
@@ -69,24 +88,12 @@ export default function CalendarScreen() {
       </View>
       <SectionList
         sections={sections}
-        keyExtractor={(e) => e.id}
-        contentContainerStyle={{ ...page, padding: 12, paddingBottom: 96, flexGrow: 1 }}
+        keyExtractor={(row) => row.map((e) => e.id).join('|')}
+        key={`cols-${columns}`}
+        contentContainerStyle={{ ...wide, padding: 12, paddingBottom: 96, flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
         renderSectionHeader={({ section }) => <Text style={styles.section}>{section.title}</Text>}
-        renderItem={({ item: e }) => {
-          const outfit = outfits.find((o) => o.id === e.outfit_id);
-          const repeat = findRepeats(events, e.outfit_id, e.event_date, e.id)[0];
-          return (
-            <Pressable style={styles.row} onPress={() => router.push({ pathname: '/event/edit', params: { id: e.id } })}>
-              {outfit ? <OutfitCollage items={outfit.items} size={64} /> : <View style={styles.noOutfit}><Text style={styles.noOutfitText}>No outfit</Text></View>}
-              <View style={styles.info}>
-                <Text style={styles.title} numberOfLines={1}>{e.title}</Text>
-                <Text style={styles.meta}>{formatDate(e.event_date)}{outfit ? ` · ${outfit.name || 'Outfit'}` : ''}</Text>
-                {repeat && <Text style={styles.repeat}>⚠︎ {repeatText(repeat)}</Text>}
-              </View>
-            </Pressable>
-          );
-        }}
+        renderItem={({ item: row }) => <CardRow items={row} columns={columns} gap={16} render={eventRow} />}
         ListEmptyComponent={
           loading ? undefined : (
             <Empty
