@@ -3,7 +3,7 @@
 The website is the same Expo app built for the browser. It uses the **same Supabase project** as the
 phone app, so data, photos and sign-in are shared: add a shirt on the website and it's in the app.
 
-**Address:** https://ampitsolutions.github.io/designer-wife/
+**Address:** https://ampitsolutions.github.io/Designer-Wife/
 
 It rebuilds and publishes itself on every push to `main` (GitHub Actions → *Deploy website*). Free.
 
