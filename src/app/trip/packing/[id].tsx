@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/errors';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, RefreshControl, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -31,7 +32,7 @@ export default function PackingList() {
       setLines(l);
       setProfiles(p);
     } catch (e) {
-      Alert.alert('Could not load packing list', e instanceof Error ? e.message : String(e));
+      Alert.alert('Could not load packing list', errorText(e));
     } finally {
       setLoading(false);
     }
@@ -62,7 +63,7 @@ export default function PackingList() {
       await addPacking(id, text, n);
       load();
     } catch (e) {
-      Alert.alert('Could not add', e instanceof Error ? e.message : String(e));
+      Alert.alert('Could not add', errorText(e));
     }
   }
 
@@ -77,7 +78,7 @@ export default function PackingList() {
             await deletePacking(line.id);
             load();
           } catch (e) {
-            Alert.alert('Could not remove', e instanceof Error ? e.message : String(e));
+            Alert.alert('Could not remove', errorText(e));
           }
         },
       },

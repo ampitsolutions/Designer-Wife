@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/errors';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -57,7 +58,7 @@ export default function TripDetail() {
       setDayItems(await listDayItems(d.map((x) => x.id)));
       return { t, d };
     } catch (e) {
-      Alert.alert('Could not load trip', e instanceof Error ? e.message : String(e));
+      Alert.alert('Could not load trip', errorText(e));
       router.back();
       return null;
     }
@@ -126,7 +127,7 @@ export default function TripDetail() {
       await load();
       if (skipped.length) setPlanError(`Skipped ${skipped.join(', ')}: closet is empty.`);
     } catch (e) {
-      setPlanError(e instanceof Error ? e.message : String(e));
+      setPlanError(errorText(e));
     } finally {
       setPlanning(false);
       setPlanningFor(null);
@@ -155,7 +156,7 @@ export default function TripDetail() {
       else await addMember(trip.id, p.id);
       setMembers(await listMembers(trip.id));
     } catch (e) {
-      Alert.alert('Could not update sharing', e instanceof Error ? e.message : String(e));
+      Alert.alert('Could not update sharing', errorText(e));
     }
   }
 

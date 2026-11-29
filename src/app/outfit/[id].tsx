@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/errors';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
@@ -16,7 +17,7 @@ export default function EditOutfit() {
         setOutfit(o);
       })
       .catch((e) => {
-        Alert.alert('Could not load outfit', e instanceof Error ? e.message : String(e));
+        Alert.alert('Could not load outfit', errorText(e));
         router.back();
       });
   }, [id]);

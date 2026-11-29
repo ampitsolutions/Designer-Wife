@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/errors';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -43,7 +44,7 @@ export default function EditEvent() {
           setNotes(e.notes ?? '');
         }
       } catch (e) {
-        Alert.alert('Could not load', e instanceof Error ? e.message : String(e));
+        Alert.alert('Could not load', errorText(e));
         router.back();
       } finally {
         setLoading(false);
@@ -64,7 +65,7 @@ export default function EditEvent() {
       else await createEvent(fields);
       router.back();
     } catch (e) {
-      Alert.alert('Could not save', e instanceof Error ? e.message : String(e));
+      Alert.alert('Could not save', errorText(e));
       setBusy(null);
     }
   }
@@ -82,7 +83,7 @@ export default function EditEvent() {
             await deleteEvent(id);
             router.back();
           } catch (e) {
-            Alert.alert('Could not delete', e instanceof Error ? e.message : String(e));
+            Alert.alert('Could not delete', errorText(e));
             setBusy(null);
           }
         },

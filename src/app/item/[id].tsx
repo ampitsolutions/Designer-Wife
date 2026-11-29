@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/errors';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -35,7 +36,7 @@ export default function EditItem() {
         if (it.photo_key) setUrl((await photoUrls([it.photo_key]))[it.photo_key] ?? null);
         setWear((await listWear())[id]);
       } catch (e) {
-        Alert.alert('Could not load item', e instanceof Error ? e.message : String(e));
+        Alert.alert('Could not load item', errorText(e));
         router.back();
       }
     })();
@@ -48,7 +49,7 @@ export default function EditItem() {
       await updateItem(id, fieldsFromForm(values));
       done();
     } catch (e) {
-      Alert.alert('Could not save', e instanceof Error ? e.message : String(e));
+      Alert.alert('Could not save', errorText(e));
       setBusy(null);
     }
   }
@@ -68,7 +69,7 @@ export default function EditItem() {
       refreshStore();
     } catch (e) {
       if (key) await deletePhoto(key).catch(() => {});
-      Alert.alert('Could not change photo', e instanceof Error ? e.message : String(e));
+      Alert.alert('Could not change photo', errorText(e));
     } finally {
       setBusy(null);
     }
@@ -81,7 +82,7 @@ export default function EditItem() {
       else if (item) await logWear([item]);
       setWear((await listWear())[id]);
     } catch (e) {
-      Alert.alert('Could not update', e instanceof Error ? e.message : String(e));
+      Alert.alert('Could not update', errorText(e));
     } finally {
       setBusy(null);
     }
@@ -94,7 +95,7 @@ export default function EditItem() {
       setItem({ ...item, status });
       refreshStore();
     } catch (e) {
-      Alert.alert('Could not update', e instanceof Error ? e.message : String(e));
+      Alert.alert('Could not update', errorText(e));
     }
   }
   const backToCloset = () => setStatus('active');
@@ -112,7 +113,7 @@ export default function EditItem() {
             if (item?.photo_key) await deletePhoto(item.photo_key);
             done();
           } catch (e) {
-            Alert.alert('Could not delete', e instanceof Error ? e.message : String(e));
+            Alert.alert('Could not delete', errorText(e));
             setBusy(null);
           }
         },

@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/errors';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -47,7 +48,7 @@ export default function Declutter() {
       if (activeId) await refreshCloset(activeId);
       await reload();
     } catch (e) {
-      Alert.alert('Something went wrong', e instanceof Error ? e.message : String(e));
+      Alert.alert('Something went wrong', errorText(e));
     }
   }
 

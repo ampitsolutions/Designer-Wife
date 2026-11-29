@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/errors';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -21,7 +22,7 @@ export default function Settings() {
     try {
       await setManager(me, id, allowed);
     } catch (e) {
-      Alert.alert('Could not update', e instanceof Error ? e.message : String(e));
+      Alert.alert('Could not update', errorText(e));
     } finally {
       setBusy(null);
     }

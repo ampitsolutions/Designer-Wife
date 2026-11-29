@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/errors';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
@@ -48,7 +49,7 @@ export function OutfitEditor({
       await logWear(mine);
       setWornToday(true);
     } catch (e) {
-      Alert.alert('Could not log', e instanceof Error ? e.message : String(e));
+      Alert.alert('Could not log', errorText(e));
     }
   }
 
@@ -67,7 +68,7 @@ export function OutfitEditor({
       else await createOutfit({ ...fields, owner_id: ownerId! }, ids);
       router.back();
     } catch (e) {
-      Alert.alert('Could not save', e instanceof Error ? e.message : String(e));
+      Alert.alert('Could not save', errorText(e));
       setBusy(null);
     }
   }
@@ -85,7 +86,7 @@ export function OutfitEditor({
             await deleteOutfit(outfit.id);
             router.back();
           } catch (e) {
-            Alert.alert('Could not delete', e instanceof Error ? e.message : String(e));
+            Alert.alert('Could not delete', errorText(e));
             setBusy(null);
           }
         },

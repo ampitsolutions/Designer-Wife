@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/errors';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -52,7 +53,7 @@ export default function NewItem() {
       setValues(emptyItemForm); // new photo, fresh suggestions
       autoTag(picked);
     } catch (e) {
-      Alert.alert('Could not use photo', e instanceof Error ? e.message : String(e));
+      Alert.alert('Could not use photo', errorText(e));
     }
   }
 
@@ -67,7 +68,7 @@ export default function NewItem() {
       router.back();
     } catch (e) {
       if (key) await deletePhoto(key); // don't leave an orphaned photo
-      Alert.alert('Could not save', e instanceof Error ? e.message : String(e));
+      Alert.alert('Could not save', errorText(e));
       setSaving(false);
     }
   }

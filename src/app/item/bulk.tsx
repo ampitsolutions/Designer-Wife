@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/errors';
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -70,7 +71,7 @@ export default function BulkAdd() {
         patch(row.key, { status: tagged ? 'done' : 'no-tags', itemId, name: values.name || undefined });
       } catch (e) {
         if (key) await deletePhoto(key).catch(() => {});
-        patch(row.key, { status: 'failed', error: e instanceof Error ? e.message : String(e) });
+        patch(row.key, { status: 'failed', error: errorText(e) });
       }
     }
     setRunning(false);

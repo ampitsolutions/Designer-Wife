@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/errors';
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { Item } from './items';
 import { listMyItems } from './items';
@@ -37,7 +38,7 @@ export function refreshCloset(personId: string): Promise<void> {
       addUrls(await photoUrls(missing));
       setCloset(personId, { items, error: null, loadedAt: Date.now() });
     } catch (e) {
-      setCloset(personId, { error: e instanceof Error ? e.message : String(e) });
+      setCloset(personId, { error: errorText(e) });
     } finally {
       setCloset(personId, { loading: false });
       inflight.delete(personId);

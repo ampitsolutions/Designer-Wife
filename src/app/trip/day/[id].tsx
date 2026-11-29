@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/errors';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -50,7 +51,7 @@ export default function TripDayScreen() {
         setOnTrip(people.filter((p) => members.includes(p.id)));
         setIds(items.filter((x) => x.user_id === me).map((x) => x.item_id));
       } catch (e) {
-        Alert.alert('Could not load day', e instanceof Error ? e.message : String(e));
+        Alert.alert('Could not load day', errorText(e));
         router.back();
       }
     })();
@@ -82,7 +83,7 @@ export default function TripDayScreen() {
       }
       router.back();
     } catch (e) {
-      Alert.alert('Could not save', e instanceof Error ? e.message : String(e));
+      Alert.alert('Could not save', errorText(e));
       setSaving(false);
     }
   }

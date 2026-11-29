@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/errors';
 import { encode } from 'base64-arraybuffer';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
@@ -49,7 +50,7 @@ export default function ImportOrder() {
       const buf = await new File(a.uri).arrayBuffer();
       setPdf({ name: a.name, data: encode(buf) });
     } catch (e) {
-      Alert.alert('Could not open PDF', e instanceof Error ? e.message : String(e));
+      Alert.alert('Could not open PDF', errorText(e));
     }
   }
 
@@ -74,7 +75,7 @@ export default function ImportOrder() {
       setLines(withPhotos);
       if (!withPhotos.length) setError("No clothing found. Try a clearer screenshot or paste the order email's text.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e));
     } finally {
       setReading(false);
     }

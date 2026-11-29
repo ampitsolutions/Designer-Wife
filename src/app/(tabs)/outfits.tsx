@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/errors';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
@@ -23,7 +24,7 @@ export default function OutfitsScreen() {
       setOutfits(list);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e));
     } finally {
       setLoading(false);
     }

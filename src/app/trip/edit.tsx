@@ -1,3 +1,4 @@
+import { errorText } from '@/lib/errors';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -73,7 +74,7 @@ export default function EditTrip() {
         router.replace(`/trip/${newId}`);
       }
     } catch (e) {
-      Alert.alert('Could not save', e instanceof Error ? e.message : String(e));
+      Alert.alert('Could not save', errorText(e));
       setBusy(null);
     }
   }
@@ -91,7 +92,7 @@ export default function EditTrip() {
             await deleteTrip(trip.id);
             router.dismissTo('/trips');
           } catch (e) {
-            Alert.alert('Could not delete', e instanceof Error ? e.message : String(e));
+            Alert.alert('Could not delete', errorText(e));
             setBusy(null);
           }
         },
