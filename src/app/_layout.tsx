@@ -65,6 +65,7 @@ function RootStack() {
         <Stack.Screen name="trip/packing/[id]" options={{ headerShown: true, title: 'Packing list' }} />
         <Stack.Screen name="event/edit" options={{ headerShown: true, title: 'Event', presentation: 'modal' }} />
       </Stack.Protected>
+      <Stack.Screen name="auth-callback" />
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" />
       </Stack.Protected>

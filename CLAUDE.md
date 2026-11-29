@@ -13,7 +13,7 @@ and say only what he must do himself (e.g. run a migration, redeploy a function)
 
 - **Expo SDK 58**, React Native, TypeScript (strict), **Expo Router** (routes in `src/app/`). Tested in **Expo Go**
   on iPhone/iPad — avoid native modules Expo Go doesn't bundle (that needs a dev build, see `docs/PHONE_TESTING.md`).
-- **Supabase**: email/password auth (sign-ups disabled; two users), Postgres with row level security, Storage bucket
+- **Supabase**: email/password + Google auth (sign-ups disabled; two users; Google setup in `docs/GOOGLE_SIGN_IN.md`), Postgres with row level security, Storage bucket
   `wardrobe-photos` (private, folder per owner id), one Edge Function `stylist` for all AI.
 - **Gemini API** (free tier) called only from the Edge Function. Default model `gemini-3.5-flash-lite` (fast; 3.8 Flash hung on the free tier), fallbacks `gemini-3.1-flash-lite`, `gemini-3.8-flash`; thinking level `low`.
 - **Open-Meteo** (no key) for weather, called from the app.
@@ -48,6 +48,7 @@ src/components/          ui.tsx (Button, Fab, Banner, Empty), Icon.tsx (line ico
                          PersonSwitcher, ItemThumb/OutfitCollage, DateField
 src/lib/                 data + logic (no UI):
   supabase.ts auth.tsx   client + session
+  googleAuth.ts          Google sign-in (button hidden until enabled in Supabase)
   closet.ts              shared store of closets per person (useCloset, refreshCloset, findItem, photo URLs)
   people.ts              whose closet is active, who you can manage (usePeople)
   items.ts outfits.ts trips.ts events.ts wear.ts profiles.ts   table access
@@ -94,7 +95,7 @@ docs/WEBSITE.md          website (GitHub Pages) setup; .github/workflows/deploy-
 
 ## Current state (Nov 2026)
 
-Built: sign-in; closet (photo, compress, upload, AI tagging, search/filters, add many, import order, edit/delete);
+Built: sign-in (email + Google); closet (photo, compress, upload, AI tagging, search/filters, add many, import order, edit/delete);
 wear tracking + declutter; outfits (builder, favourites, share, AI ideas incl. "Together" matching looks);
 trips (dates, itinerary, share, weather, AI day plan + packing for everyone you manage); calendar with repeat
 warnings; managing someone else's closet; iPad layout; neon-green design system, icons, splash.

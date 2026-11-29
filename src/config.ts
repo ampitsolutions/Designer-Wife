@@ -47,3 +47,6 @@ export const KEEP_SNOOZE_MONTHS = 6;
 // Bulk add: max photos per batch, and pause between AI calls (free Gemini tier allows ~10 per minute).
 export const BULK_MAX_PHOTOS = 30;
 export const AI_CALL_SPACING_MS = 6500;
+
+/** Path Google sign-in returns to on phones (designerwife://auth-callback). Must be allowed in Supabase Redirect URLs. */
+export const GOOGLE_CALLBACK_PATH = 'auth-callback';
