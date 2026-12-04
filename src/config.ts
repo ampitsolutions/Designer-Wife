@@ -48,6 +48,10 @@ export const KEEP_SNOOZE_MONTHS = 6;
 export const BULK_MAX_PHOTOS = 30;
 export const AI_CALL_SPACING_MS = 6500;
 
+// Crop screen: smallest the box can get, and how far from a corner/edge a touch still grabs it (points).
+export const CROP_MIN_SIZE = 48;
+export const CROP_HANDLE_SLOP = 28;
+
 /** Path Google sign-in returns to on phones (designerwife://auth-callback). Must be allowed in Supabase Redirect URLs. */
 export const GOOGLE_CALLBACK_PATH = 'auth-callback';
 

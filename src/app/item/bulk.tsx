@@ -12,7 +12,8 @@ import { loadCloset, refreshCloset } from '@/lib/closet';
 import { buildDupIndex, findSimilar, mergeFields, type DupIndex } from '@/lib/dedupe';
 import { createItem, deleteItem, getItem, mergeIntoItem, type Item, type ItemFields } from '@/lib/items';
 import { Alert } from '@/lib/alert';
-import { deletePhoto, pickMany, prepare, uploadPhoto, type RawPhoto } from '@/lib/photos';
+import { deletePhoto, pickMany, prepare, uploadPhoto, type PixelCrop, type RawPhoto } from '@/lib/photos';
+import { useCropper } from '@/components/CropModal';
 import { page } from '@/lib/layout';
 import { C, F } from '@/theme';
 
@@ -20,6 +21,8 @@ type Status = 'waiting' | 'working' | 'done' | 'no-tags' | 'failed';
 type Row = {
   key: string;
   raw: RawPhoto;
+  /** Set on the review step to trim the background. */
+  crop?: PixelCrop;
   status: Status;
   itemId?: string;
   name?: string;
@@ -33,13 +36,15 @@ type Row = {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Pick many photos; each is compressed, tagged by AI and saved automatically.
+ * Pick many photos, crop any that need it, then each is compressed, tagged by AI and saved automatically.
  * Items whose AI tagging failed are still saved and can be filled in later.
  */
 export default function BulkAdd() {
   const { active } = usePeople();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [running, setRunning] = useState(false);
+  const [reviewing, setReviewing] = useState(false); // picked, waiting for crops + "Add"
+  const { crop, cropper } = useCropper();
   const stop = useRef(false);
   // Browsers only open the photo picker after a tap, so the website waits for one.
   const autoOpen = Platform.OS !== 'web';
@@ -62,7 +67,18 @@ export default function BulkAdd() {
     }
     const list = picked.map((raw, n) => ({ key: `${Date.now()}-${n}`, raw, status: 'waiting' as Status }));
     setRows(list);
-    run(list);
+    setReviewing(true);
+  }
+
+  async function cropRow(r: Row) {
+    const box = await crop(r.raw);
+    if (box !== undefined) patch(r.key, { crop: box ?? undefined });
+  }
+
+  function start() {
+    if (!rows) return;
+    setReviewing(false);
+    run(rows);
   }
 
   async function run(list: Row[]) {
@@ -83,7 +99,7 @@ export default function BulkAdd() {
       patch(row.key, { status: 'working' });
       let key: string | null = null;
       try {
-        const photo = await prepare(row.raw);
+        const photo = await prepare(row.raw, { crop: row.crop });
         // Space out AI calls to stay inside the free tier's per-minute limit.
         const wait = lastAi + AI_CALL_SPACING_MS - Date.now();
         if (wait > 0) await sleep(wait);
@@ -166,7 +182,13 @@ export default function BulkAdd() {
           contentContainerStyle={[styles.list, page]}
           ListHeaderComponent={
             <View style={{ gap: 10, marginBottom: 8 }}>
-              {running ? (
+              {reviewing ? (
+                <Banner>
+                  <Text style={{ flexShrink: 1 }}>
+                    Tap a photo to crop out extra background, then add them. Cropped photos tag better too.
+                  </Text>
+                </Banner>
+              ) : running ? (
                 <Banner>
                   <ActivityIndicator size="small" />
                   <Text style={{ flexShrink: 1 }}>
@@ -185,7 +207,12 @@ export default function BulkAdd() {
                 </Banner>
               )}
               <View style={styles.row}>
-                {running ? (
+                {reviewing ? (
+                  <>
+                    <Button title="Choose again" variant="secondary" onPress={choose} />
+                    <Button title={`Add ${rows.length} item${rows.length === 1 ? '' : 's'}`} onPress={start} />
+                  </>
+                ) : running ? (
                   <Button title="Stop after this one" variant="secondary" onPress={() => (stop.current = true)} />
                 ) : (
                   <>
@@ -206,16 +233,22 @@ export default function BulkAdd() {
           renderItem={({ item: r }) => (
             <Pressable
               style={styles.item}
-              disabled={!r.itemId || running}
-              onPress={() => r.itemId && router.push(`/item/${r.itemId}`)}
+              disabled={reviewing ? false : !r.itemId || running}
+              onPress={() => (reviewing ? cropRow(r) : r.itemId && router.push(`/item/${r.itemId}`))}
             >
               <Image source={{ uri: r.raw.uri }} style={styles.thumb} contentFit="cover" />
               <View style={{ flex: 1 }}>
                 <Text style={styles.name} numberOfLines={1}>
-                  {r.name || (r.status === 'waiting' ? 'Waiting' : r.status === 'working' ? 'Reading…' : 'Untitled item')}
+                  {reviewing
+                    ? `Photo ${rows.indexOf(r) + 1}`
+                    : r.name || (r.status === 'waiting' ? 'Waiting' : r.status === 'working' ? 'Reading…' : 'Untitled item')}
                 </Text>
                 <Text style={[styles.status, r.status === 'failed' && styles.bad]} numberOfLines={2}>
-                  {r.status === 'done'
+                  {reviewing
+                    ? r.crop
+                      ? 'Cropped · tap to change'
+                      : 'Tap to crop'
+                    : r.status === 'done'
                     ? 'Saved · tap to check'
                     : r.status === 'no-tags'
                       ? 'Saved without details · tap to fill in'
@@ -241,12 +274,14 @@ export default function BulkAdd() {
                   </View>
                 </View>
               ) : null}
+              {reviewing && <Text style={styles.link}>{r.crop ? 'Recrop' : 'Crop'}</Text>}
               {r.status === 'working' && <ActivityIndicator size="small" />}
               {(r.status === 'done' || r.status === 'no-tags') && !r.similar && <Text style={styles.tick}>✓</Text>}
             </Pressable>
           )}
         />
       )}
+      {cropper}
     </>
   );
 }

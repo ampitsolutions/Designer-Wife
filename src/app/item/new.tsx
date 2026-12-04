@@ -19,7 +19,8 @@ import { buildDupIndex, findSimilar, mergeFields, type DupMatch } from '@/lib/de
 import { createItem, mergeIntoItem } from '@/lib/items';
 import { usePeople } from '@/lib/people';
 import { Stack } from 'expo-router';
-import { deletePhoto, pickPhoto, uploadPhoto, type PreparedPhoto } from '@/lib/photos';
+import { deletePhoto, pickRaw, prepare, uploadPhoto, type PreparedPhoto, type RawPhoto } from '@/lib/photos';
+import { useCropper } from '@/components/CropModal';
 import { page, PHOTO_MAX_SIZE } from '@/lib/layout';
 import { C, R } from '@/theme';
 
@@ -28,11 +29,13 @@ type AiState = 'idle' | 'working' | 'done' | 'failed';
 export default function NewItem() {
   const { active } = usePeople();
   const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
+  const [original, setOriginal] = useState<RawPhoto | null>(null); // kept so the crop can be redone
   const [values, setValues] = useState<ItemFormValues>(emptyItemForm);
   const [ai, setAi] = useState<AiState>('idle');
   const [saving, setSaving] = useState(false);
   const [dupes, setDupes] = useState<DupMatch[] | null>(null);
   const run = useRef(0); // ignore results for a photo that was since replaced
+  const { crop, cropper } = useCropper();
 
   async function autoTag(p: PreparedPhoto) {
     const id = ++run.current;
@@ -51,9 +54,22 @@ export default function NewItem() {
 
   async function choose(source: 'camera' | 'library') {
     try {
-      const picked = await pickPhoto(source);
-      if (!picked) return;
+      const raw = await pickRaw(source);
+      if (raw) await cropAndUse(raw);
+    } catch (e) {
+      Alert.alert('Could not use photo', errorText(e));
+    }
+  }
+
+  // Crop (to trim the background) before the photo is tagged and uploaded.
+  async function cropAndUse(raw: RawPhoto) {
+    const box = await crop(raw);
+    if (box === undefined) return;
+    try {
+      const picked = await prepare(raw, { crop: box ?? undefined });
       setPhoto(picked);
+      if (raw === original) return; // re-crop of the same photo: keep the details
+      setOriginal(raw);
       setValues(emptyItemForm); // new photo, fresh suggestions
       autoTag(picked);
     } catch (e) {
@@ -131,6 +147,7 @@ export default function NewItem() {
       <View style={styles.row}>
         <Button title="Camera" variant="secondary" onPress={() => choose('camera')} />
         <Button title="Library" variant="secondary" onPress={() => choose('library')} />
+        {original && <Button title="Crop" variant="soft" onPress={() => cropAndUse(original)} />}
       </View>
 
       {ai === 'working' && (
@@ -155,6 +172,7 @@ export default function NewItem() {
       <View style={[styles.row, styles.saveRow]}>
         <Button title="Save item" onPress={save} busy={saving} disabled={!photo} />
       </View>
+      {cropper}
       <DuplicatePrompt matches={dupes} onKeepBoth={saveNew} onUpdate={updateExisting} onCancel={cancelDupes} busy={saving && !!dupes} />
     </ScrollView>
   );
