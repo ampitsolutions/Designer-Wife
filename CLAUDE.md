@@ -87,7 +87,7 @@ docs/WEBSITE.md          website (GitHub Pages) setup; .github/workflows/deploy-
   Validate AI output server-side (unknown item ids, bad boxes, quantities).
 - **Free AI tier**: ~10 requests/minute — space bulk calls (`AI_CALL_SPACING_MS`), retry on 429 (`withRetry`).
 - **Web**: the app also ships as a website (same Supabase). Use `Alert` from `@/lib/alert` (RN's Alert is a no-op on web).
-  Platform-specific components use `.web.tsx` files (e.g. `DateField.web.tsx`). Check web with
+  Dialogs on web are drawn in-app by `AlertHost` (`src/components/ConfirmDialog.tsx`), not `window.confirm`. Platform-specific components use `.web.tsx` files (e.g. `DateField.web.tsx`). Check web with
   `EXPO_WEB_BASE_URL=/Designer-Wife npx expo export --platform web`.
 - **Copy/voice**: like a stylish best friend — warm, short sentences, suggest, never scold.
 - **Workflow**: small commits, one feature per branch, typecheck + bundle check before pushing, update README status.
@@ -95,7 +95,7 @@ docs/WEBSITE.md          website (GitHub Pages) setup; .github/workflows/deploy-
 
 ## Current state (Nov 2026)
 
-Built: sign-in (email + Google); closet (photo, compress, upload, AI tagging, search/filters, add many, import order, edit/delete);
+Built: sign-in (email + Google); closet (photo, crop, compress, upload, AI tagging, search/filters, add many, import order, edit/delete);
 wear tracking + declutter; outfits (builder, favourites, share, AI ideas incl. "Together" matching looks);
 trips (dates, itinerary, share, weather, AI day plan + packing for everyone you manage); calendar with repeat
 warnings; sharing closets (view-only or edit); iPad layout; neon-green design system, icons, splash.

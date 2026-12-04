@@ -9,7 +9,9 @@ import { Banner, Button } from '@/components/ui';
 import { refreshCloset } from '@/lib/closet';
 import { today } from '@/lib/dates';
 import { deleteItem, getItem, setItemPhoto, setItemStatus, updateItem, type Item } from '@/lib/items';
-import { deletePhoto, photoUrls, pickPhoto, uploadPhoto } from '@/lib/photos';
+import { deletePhoto, photoUrls, pickRaw, prepare, rawFromUrl, uploadPhoto, type RawPhoto } from '@/lib/photos';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { useCropper } from '@/components/CropModal';
 import { usePeople } from '@/lib/people';
 import { listWear, logWear, unlogWear, wornText, type Wear } from '@/lib/wear';
 import { page, PHOTO_MAX_SIZE } from '@/lib/layout';
@@ -22,12 +24,16 @@ export default function EditItem() {
   const [values, setValues] = useState<ItemFormValues | null>(null);
   const [wear, setWear] = useState<Wear | undefined>();
   const [busy, setBusy] = useState<'save' | 'delete' | 'photo' | 'wear' | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const { canManage, nameOf } = usePeople();
+  const { crop, cropper } = useCropper();
 
   const refreshStore = () => item && refreshCloset(item.owner_id);
   const done = () => {
     refreshStore();
-    router.back();
+    // Opened from a link or after a page reload there is no screen to go back to.
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
   };
 
   useEffect(() => {
@@ -57,13 +63,23 @@ export default function EditItem() {
     }
   }
 
-  async function changePhoto(source: 'camera' | 'library') {
+  async function changePhoto(source: 'camera' | 'library' | 'crop') {
     if (!item) return;
     let key: string | null = null;
     try {
-      const photo = await pickPhoto(source);
-      if (!photo) return;
+      let raw: RawPhoto | null;
+      if (source === 'crop') {
+        if (!url) return;
+        setBusy('photo');
+        raw = await rawFromUrl(url).finally(() => setBusy(null));
+      } else {
+        raw = await pickRaw(source);
+      }
+      if (!raw) return;
+      const box = await crop(raw); // trim the background before upload
+      if (box === undefined || (source === 'crop' && box === null)) return; // cancelled, or nothing to cut
       setBusy('photo');
+      const photo = await prepare(raw, { crop: box ?? undefined });
       key = await uploadPhoto(item.owner_id, photo);
       await setItemPhoto(item.id, key);
       if (item.photo_key) await deletePhoto(item.photo_key);
@@ -103,25 +119,17 @@ export default function EditItem() {
   }
   const backToCloset = () => setStatus('active');
 
-  function confirmDelete() {
-    Alert.alert('Delete this item?', 'This also removes its photo.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          setBusy('delete');
-          try {
-            await deleteItem(id);
-            if (item?.photo_key) await deletePhoto(item.photo_key);
-            done();
-          } catch (e) {
-            Alert.alert('Could not delete', errorText(e));
-            setBusy(null);
-          }
-        },
-      },
-    ]);
+  async function remove() {
+    setBusy('delete');
+    try {
+      await deleteItem(id);
+      if (item?.photo_key) await deletePhoto(item.photo_key).catch(() => {}); // item is gone either way
+      setBusy(null);
+      done();
+    } catch (e) {
+      setBusy(null);
+      Alert.alert('Could not delete', errorText(e));
+    }
   }
 
   if (!item || !values) {
@@ -164,13 +172,14 @@ export default function EditItem() {
       {!readOnly && (
       <View style={styles.row}>
         <Button
-          title={url ? 'New photo' : 'Take photo'}
+          title="Camera"
           variant="secondary"
           onPress={() => changePhoto('camera')}
           busy={busy === 'photo'}
           disabled={!!busy}
         />
-        <Button title="From library" variant="secondary" onPress={() => changePhoto('library')} disabled={!!busy} />
+        <Button title="Library" variant="secondary" onPress={() => changePhoto('library')} disabled={!!busy} />
+        {url && <Button title="Crop" variant="soft" onPress={() => changePhoto('crop')} disabled={!!busy} />}
       </View>
       )}
 
@@ -208,10 +217,23 @@ export default function EditItem() {
       )}
       {!readOnly && (
       <View style={[styles.row, { marginTop: 16 }]}>
-        <Button title="Delete" variant="danger" onPress={confirmDelete} busy={busy === 'delete'} disabled={!!busy} />
+        <Button title="Delete" variant="danger" onPress={() => setConfirming(true)} busy={busy === 'delete'} disabled={!!busy} />
         <Button title="Save" onPress={save} busy={busy === 'save'} disabled={!!busy} />
       </View>
       )}
+      {/* In-app confirm (not the system dialog) so it behaves the same on phones and the website. */}
+      <ConfirmDialog
+        visible={confirming || busy === 'delete'}
+        title="Delete this item?"
+        message="This also removes its photo."
+        busy={busy === 'delete'}
+        onClose={() => setConfirming(false)}
+        buttons={[
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Delete', style: 'destructive', onPress: remove },
+        ]}
+      />
+      {cropper}
     </ScrollView>
   );
 }

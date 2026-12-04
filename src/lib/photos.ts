@@ -1,12 +1,15 @@
 import { decode } from 'base64-arraybuffer';
 import * as Crypto from 'expo-crypto';
+import { File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import { Image as RNImage, Platform } from 'react-native';
 import { Alert } from '@/lib/alert';
 import { PHOTO_JPEG_QUALITY, PHOTO_MAX_WIDTH, PHOTO_URL_TTL, STORAGE_BUCKET } from '@/config';
 import { supabase } from './supabase';
 
 export { boxToCrop } from './geometry';
+export type { PixelCrop } from './crop';
 
 /** A photo that has already been resized and compressed, ready for AI tagging and upload. */
 export type PreparedPhoto = { uri: string; base64: string };
@@ -58,8 +61,8 @@ export async function prepare(
   return { uri: saved.uri, base64: saved.base64 };
 }
 
-/** Opens the camera or photo library, then resizes and compresses the photo. Null if cancelled. */
-export async function pickPhoto(source: 'camera' | 'library'): Promise<PreparedPhoto | null> {
+/** Opens the camera or photo library and returns the original photo (not yet compressed). Null if cancelled. */
+export async function pickRaw(source: 'camera' | 'library'): Promise<RawPhoto | null> {
   if (!(await allowed(source))) return null;
   const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
   const result =
@@ -68,7 +71,24 @@ export async function pickPhoto(source: 'camera' | 'library'): Promise<PreparedP
       : await ImagePicker.launchImageLibraryAsync(options);
   if (result.canceled || !result.assets[0]) return null;
   const a = result.assets[0];
-  return prepare({ uri: a.uri, width: a.width, height: a.height });
+  return { uri: a.uri, width: a.width, height: a.height };
+}
+
+/**
+ * Loads a photo that is already uploaded (signed URL) so it can be cropped again.
+ * Phones download it to the cache first; the website reads it straight from the URL.
+ */
+export async function rawFromUrl(url: string): Promise<RawPhoto> {
+  let uri = url;
+  if (Platform.OS !== 'web') {
+    const file = await File.downloadFileAsync(url, new File(Paths.cache, `recrop-${Crypto.randomUUID()}.jpg`));
+    uri = file.uri;
+  }
+  // Callback form: the website's Image.getSize doesn't return a promise.
+  const { width, height } = await new Promise<{ width: number; height: number }>((resolve, reject) =>
+    RNImage.getSize(uri, (w, h) => resolve({ width: w, height: h }), reject),
+  );
+  return { uri, width, height };
 }
 
 /** Uploads a prepared photo into the user's own folder. Returns the storage key. */

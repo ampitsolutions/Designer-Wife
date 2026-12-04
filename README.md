@@ -15,6 +15,7 @@ Private iOS/Android app (and website) for two people to catalogue clothes, build
 - [x] Trips: dates, itinerary, share, weather, AI day-by-day outfits, packing checklist
 - [x] Calendar: plan outfits for events, repeat warnings
 - [x] Add many photos at once (auto-tagged and saved)
+- [x] Crop photos before upload (new item, add many, change photo) and re-crop a saved photo
 - [x] Wear tracking ("Wore it today") and declutter list (donate / sell)
 - [x] Import from an online order: screenshots, PDF receipt or pasted email text
 - [x] Manage someone else's closet (Settings → give access); matching couple looks; trip plans for both

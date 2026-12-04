@@ -9,7 +9,8 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ActivityIndicator, Dimensions, View } from 'react-native';
+import { ActivityIndicator, Dimensions, Platform, View } from 'react-native';
+import { AlertHost } from '@/components/ConfirmDialog';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { isTabletSize } from '@/lib/layout';
 import { C, F } from '@/theme';
@@ -86,6 +87,8 @@ export default function RootLayout() {
     <AuthProvider>
       <StatusBar style="dark" />
       <RootStack />
+      {/* Website: draw alerts/confirms in the app (browsers can block confirm()). Phones use the native Alert. */}
+      {Platform.OS === 'web' && <AlertHost />}
     </AuthProvider>
   );
 }
