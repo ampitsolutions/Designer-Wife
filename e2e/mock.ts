@@ -95,7 +95,21 @@ export async function mockBackend(page: Page) {
     localStorage.setItem('sb-test-auth-token', JSON.stringify(s));
   }, session);
 
-  await page.route(`${MOCK_URL}/**`, async (route) => {
+  // WebKit applies CORS to mocked responses (Chromium doesn't), so answer preflights and allow every origin.
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': '*',
+    'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+    'access-control-expose-headers': '*',
+  };
+  await page.route(`${MOCK_URL}/**`, async (original) => {
+    const asked = original.request().headers()['access-control-request-headers'];
+    if (original.request().method() === 'OPTIONS')
+      return original.fulfill({ status: 204, headers: { ...cors, ...(asked ? { 'access-control-allow-headers': asked } : {}) } });
+    const route = {
+      request: () => original.request(),
+      fulfill: (r: Parameters<typeof original.fulfill>[0] = {}) => original.fulfill({ ...r, headers: { ...cors, ...r.headers } }),
+    };
     const url = new URL(route.request().url());
     const p = url.pathname;
     if (p.startsWith('/rest/v1/')) {
@@ -120,6 +134,6 @@ export async function mockBackend(page: Page) {
 
   // Weather: a flat forecast so the trip screens render without the network.
   await page.route('https://*.open-meteo.com/**', (route) =>
-    route.fulfill({ json: { daily: { time: [], temperature_2m_max: [], temperature_2m_min: [], precipitation_probability_max: [], weather_code: [] } } }),
+    route.fulfill({ headers: cors, json: { daily: { time: [], temperature_2m_max: [], temperature_2m_min: [], precipitation_probability_max: [], weather_code: [] } } }),
   );
 }
