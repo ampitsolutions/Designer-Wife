@@ -22,7 +22,12 @@ export default defineConfig({
   timeout: 60_000,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL: `http://localhost:${PORT}${BASE}/`, trace: 'retain-on-failure' },
+  use: {
+    baseURL: `http://localhost:${PORT}${BASE}/`,
+    trace: 'retain-on-failure',
+    // Requests sent through the service worker skip Playwright's fake backend in WebKit; pwa.spec.ts turns it back on.
+    serviceWorkers: 'block',
+  },
   webServer: {
     command: `node scripts/serve-web.mjs dist-test ${BASE} ${PORT}`,
     url: `http://localhost:${PORT}${BASE}/`,
