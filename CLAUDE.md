@@ -28,6 +28,8 @@ npx expo start --tunnel    # when phone isn't on the same Wi-Fi
 npx tsc --noEmit           # typecheck — run before every commit
 npx expo export --platform ios --output-dir /tmp/exp   # bundle check
 deno check supabase/functions/stylist/index.ts          # check the Edge Function
+npm run build:web          # website: expo export + PWA files (scripts/pwa-web.mjs)
+npm run test:web           # viewport tests (Playwright, fake backend in e2e/mock.ts) — CI runs these before deploy
 ```
 
 Install Expo packages with `npx expo install <pkg>` so versions match SDK 58.
@@ -61,7 +63,9 @@ supabase/migrations/     0001…0008 SQL, run in order in the Supabase SQL Edito
 supabase/functions/stylist/index.ts   the only Edge Function
 assets/DESIGN.md         design system (neon green) — source of truth for UI
 docs/PHONE_TESTING.md    Expo Go vs installed build
-docs/WEBSITE.md          website (GitHub Pages) setup; .github/workflows/deploy-web.yml builds it
+docs/WEBSITE.md          website (GitHub Pages) setup, iPhone install, viewport tests; .github/workflows/deploy-web.yml
+public/icons/            PWA icons; scripts/pwa-web.mjs adds manifest, service worker, iPhone tags after export
+e2e/                     Playwright viewport tests (no-clipped-text check at iPhone/iPad sizes, PWA check)
 ```
 
 ## Rules and conventions
@@ -88,7 +92,8 @@ docs/WEBSITE.md          website (GitHub Pages) setup; .github/workflows/deploy-
 - **Free AI tier**: ~10 requests/minute — space bulk calls (`AI_CALL_SPACING_MS`), retry on 429 (`withRetry`).
 - **Web**: the app also ships as a website (same Supabase). Use `Alert` from `@/lib/alert` (RN's Alert is a no-op on web).
   Dialogs on web are drawn in-app by `AlertHost` (`src/components/ConfirmDialog.tsx`), not `window.confirm`. Platform-specific components use `.web.tsx` files (e.g. `DateField.web.tsx`). Check web with
-  `EXPO_WEB_BASE_URL=/Designer-Wife npx expo export --platform web`.
+  `npm run test:web`. On web, a horizontal ScrollView inside a flex column needs `flexShrink: 0` or it gets
+  squeezed (cut chips). New screens: add them to `SCREENS` in `e2e/viewport.spec.ts`.
 - **Copy/voice**: like a stylish best friend — warm, short sentences, suggest, never scold.
 - **Workflow**: small commits, one feature per branch, typecheck + bundle check before pushing, update README status.
   Run pure-logic tests with `npx tsx` for helpers in `src/lib` that don't import React Native.
