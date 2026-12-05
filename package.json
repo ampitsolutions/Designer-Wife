@@ -34,6 +34,7 @@
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3"
   },
@@ -42,7 +43,10 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:web": "expo export --platform web --output-dir dist && node scripts/pwa-web.mjs dist",
+    "test:web:build": "rm -rf dist-test && EXPO_PUBLIC_SUPABASE_URL=https://test.supabase.co EXPO_PUBLIC_SUPABASE_ANON_KEY=test EXPO_WEB_BASE_URL=/Designer-Wife expo export --platform web --output-dir dist-test && node scripts/pwa-web.mjs dist-test /Designer-Wife",
+    "test:web": "npm run test:web:build && playwright test"
   },
   "private": true
 }

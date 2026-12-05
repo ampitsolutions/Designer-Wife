@@ -6,6 +6,7 @@ name: Deploy website
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -14,7 +15,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: true
 
 jobs:
@@ -44,23 +45,41 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
+      # Viewport tests: a test copy of the site (fake backend, no real data) opened at iPhone SE / 15 /
+      # 15 Pro Max and iPad sizes in Chromium and WebKit (Safari's engine). Fails if any text is cut off
+      # or the home-screen (PWA) setup is broken. Nothing is published unless these pass.
+      - name: Install test browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Viewport tests
+        run: npm run test:web
+
+      - name: Upload screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: viewport-screenshots
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
       - name: Build website
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
           EXPO_WEB_BASE_URL: /${{ github.event.repository.name }}
-        run: |
-          npx expo export --platform web --output-dir dist
-          # One-page app: send every unknown path (deep links, refresh) back to the app.
-          cp dist/index.html dist/404.html
-          touch dist/.nojekyll
+        # Expo export, then PWA setup (manifest, service worker, iPhone tags), 404.html and .nojekyll.
+        run: npm run build:web
 
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
         with:
           path: dist
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

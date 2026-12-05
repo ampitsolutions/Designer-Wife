@@ -19,14 +19,32 @@ It rebuilds and publishes itself on every push to `main` (GitHub Actions → *De
 
 Sign in with the same email and password you use in the app.
 
-## On iPhone
+## On iPhone (install as an app)
 
-Open the address in Safari → Share → **Add to Home Screen**. It opens like an app.
+Open the address in Safari → Share → **Add to Home Screen** → Add. It gets the hanger icon and opens
+full screen like an app (no Safari bars), loads fast after the first time, and still opens offline
+(closet data needs a connection).
+
+- Sign in with **email and password** inside the home-screen app. Google sign-in opens a Safari sheet
+  and the session stays in Safari, not the app.
+- Updates arrive by themselves: close and reopen the app after a deploy.
+- Already added before this change? Delete the old icon and add it again to get the full-screen version.
+
+## Viewport tests (part of every deploy)
+
+Before publishing, *Deploy website* builds a test copy with a fake backend and opens Closet, Outfits,
+Trips, Calendar, an item and Settings at **iPhone SE, iPhone 15, iPhone 15 Pro Max and iPad** sizes in
+Chromium and WebKit (Safari's engine). It fails, and nothing is published, if any text is cut off
+(chips, tab labels) or the home-screen setup is broken. Pull requests run the same tests without deploying.
+
+Screenshots: Actions → the run → **viewport-screenshots** (download, open `playwright-report/index.html`).
+
+Run locally: `npx playwright install chromium webkit` once, then `npm run test:web`.
 
 ## Differences from the phone app
 
 - Camera button opens the photo picker / camera chooser from the browser.
-- Confirmations ("Delete this item?") use the browser's OK / Cancel box.
+- Confirmations ("Delete this item?") are drawn in the app.
 - Dates use the browser's date picker.
 
 ## Run it locally

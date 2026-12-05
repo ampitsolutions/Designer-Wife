@@ -58,3 +58,6 @@ export const GOOGLE_CALLBACK_PATH = 'auth-callback';
 /** Duplicate check when adding clothes: how alike (0–1) an existing item must be to ask, and how many to show. */
 export const DEDUPE_MIN_SCORE = 0.6;
 export const DEDUPE_MAX_MATCHES = 3;
+
+// Website tab bar height (pt), before the iPhone home-indicator space is added.
+export const TAB_BAR_HEIGHT_WEB = 58;

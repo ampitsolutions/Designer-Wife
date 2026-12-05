@@ -104,7 +104,7 @@ export function ClosetBrowser({
       </View>
 
       {usedTypes.length > 1 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[wide, { flexGrow: 0 }]} contentContainerStyle={[styles.typeBar, tablet && styles.padTablet]}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[wide, styles.typeScroll]} contentContainerStyle={[styles.typeBar, tablet && styles.padTablet]}>
           {usedTypes.map((t) => {
             const on = filter.types.includes(t);
             return (
@@ -185,6 +185,8 @@ const styles = StyleSheet.create({
   filterBtn: { borderWidth: 1, borderColor: C.borderStrong, borderRadius: 10, paddingHorizontal: 12, justifyContent: 'center' },
   filterBtnOn: { backgroundColor: C.ink, borderColor: C.ink },
   filterText: { color: C.ink, fontFamily: F.semibold },
+  // Never let the list below squeeze this row (on the website the chips got cut in half).
+  typeScroll: { flexGrow: 0, flexShrink: 0 },
   typeBar: { gap: 6, paddingHorizontal: 8, paddingTop: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1.5, borderColor: C.borderStrong, backgroundColor: C.card, borderRadius: R.pill, paddingHorizontal: 14, minHeight: 36, justifyContent: 'center' },
