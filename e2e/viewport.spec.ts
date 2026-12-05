@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mockBackend } from './mock';
 
 const SCREENS: { name: string; path: string; ready: string }[] = [
-  { name: 'closet', path: '/', ready: 'Filters' },
+  { name: 'closet', path: '/', ready: 'Closet' },
   { name: 'outfits', path: '/outfits', ready: 'Fall brunch' },
   { name: 'trips', path: '/trips', ready: 'Lisbon getaway' },
   { name: 'calendar', path: '/calendar', ready: 'Diwali dinner' },
@@ -80,6 +80,21 @@ for (const screen of SCREENS) {
     expect(await clippedText(page)).toEqual([]);
   });
 }
+
+test('closet menu fits the screen', async ({ page }, info) => {
+  await mockBackend(page);
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Closet menu' }).click();
+  await expect(page.getByText('Import order', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: info.outputPath('closet-menu.png') });
+  await info.attach('closet-menu.png', { path: info.outputPath('closet-menu.png'), contentType: 'image/png' });
+  expect(await clippedText(page)).toEqual([]);
+
+  // Switching closets from the menu changes the title.
+  await page.getByText("neelpatel3108.pn's closet", { exact: true }).click();
+  await expect(page.getByText("neelpatel3108.pn's closet", { exact: true }).first()).toBeVisible();
+});
 
 test('tab bar labels are fully visible', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'phones only');

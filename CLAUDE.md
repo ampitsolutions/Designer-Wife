@@ -47,7 +47,7 @@ src/app/                 screens (Expo Router)
   declutter.tsx, settings.tsx, sign-in.tsx, _layout.tsx (auth gate, fonts, stack)
 src/components/          ui.tsx (Button, Fab, Banner, Empty), Icon.tsx (line icons, LogoMark),
                          ClosetBrowser (search/filter grid), ItemForm, ChipInput, OutfitEditor,
-                         PersonSwitcher, ItemThumb/OutfitCollage, DateField
+                         PersonSwitcher, ItemThumb/OutfitCollage, DateField, MenuSheet (bottom-sheet menu)
 src/lib/                 data + logic (no UI):
   supabase.ts auth.tsx   client + session
   googleAuth.ts          Google sign-in (button hidden until enabled in Supabase)
@@ -94,6 +94,8 @@ e2e/                     Playwright viewport tests (no-clipped-text check at iPh
   Dialogs on web are drawn in-app by `AlertHost` (`src/components/ConfirmDialog.tsx`), not `window.confirm`. Platform-specific components use `.web.tsx` files (e.g. `DateField.web.tsx`). Check web with
   `npm run test:web`. On web, a horizontal ScrollView inside a flex column needs `flexShrink: 0` or it gets
   squeezed (cut chips). New screens: add them to `SCREENS` in `e2e/viewport.spec.ts`.
+- **Keep the Closet tab calm**: search + filter icon + grid. Rarely used things (switch closet, Add many, Import order,
+  Declutter, Settings) go in the ☰ menu (`MenuSheet`), not as chips on the screen.
 - **Copy/voice**: like a stylish best friend — warm, short sentences, suggest, never scold.
 - **Workflow**: small commits, one feature per branch, typecheck + bundle check before pushing, update README status.
   Run pure-logic tests with `npx tsx` for helpers in `src/lib` that don't import React Native.

@@ -1,23 +1,16 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect, useNavigation } from 'expo-router';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ClosetBrowser } from '@/components/ClosetBrowser';
-import { PersonSwitcher } from '@/components/PersonSwitcher';
+import { Icon } from '@/components/Icon';
+import { MenuSheet, type MenuSection } from '@/components/MenuSheet';
 import { Empty, Fab } from '@/components/ui';
 import { useCloset } from '@/lib/closet';
 import { today } from '@/lib/dates';
 import { declutterSuggestions } from '@/lib/declutter';
 import { usePeople } from '@/lib/people';
 import { useWear } from '@/lib/wear';
-import { C, F, R } from '@/theme';
-
-function Tool({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable style={styles.tool} onPress={onPress}>
-      <Text style={styles.toolText}>{label}</Text>
-    </Pressable>
-  );
-}
+import { C, F } from '@/theme';
 
 export default function ClosetScreen() {
   const { viewable, viewing, viewingId, setActive } = usePeople();
@@ -36,19 +29,56 @@ export default function ClosetScreen() {
     [closet.all, wear],
   );
 
-  const toolbar = (
-    <View>
-    <PersonSwitcher people={viewable} activeId={viewingId} onChange={setActive} />
-    {canEdit ? (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tools}>
-      <Tool label="📷  Add many" onPress={() => router.push('/item/bulk')} />
-      <Tool label="🧾  Import order" onPress={() => router.push('/import')} />
-      <Tool label={`🧺  Declutter${declutterCount ? ` (${declutterCount})` : ''}`} onPress={() => router.push('/declutter')} />
-    </ScrollView>
-    ) : (
-      <Text style={styles.viewOnly}>👀  View only — {viewing?.name} shared this closet with you.</Text>
-    )}
-    </View>
+  // Things you don't need every day live in the menu (top right): whose closet, add many, import, declutter, settings.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const navigation = useNavigation();
+  const title = viewing && !viewing.isMe ? `${viewing.name}'s closet` : 'Closet';
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerTitle: title,
+      headerRight: () => (
+        <Pressable
+          onPress={() => setMenuOpen(true)}
+          style={{ marginRight: 16, padding: 6 }}
+          hitSlop={10}
+          accessibilityLabel="Closet menu"
+          accessibilityRole="button"
+        >
+          <Icon name="menu" color={C.ink} size={24} />
+        </Pressable>
+      ),
+    });
+  }, [navigation, title]);
+
+  const menu: MenuSection[] = [
+    {
+      title: 'Whose closet',
+      items:
+        viewable.length > 1
+          ? viewable.map((p) => ({
+              label: p.isMe ? 'My closet' : `${p.name}'s closet`,
+              emoji: '👤',
+              note: p.canEdit ? undefined : 'View only',
+              selected: p.id === viewingId,
+              onPress: () => setActive(p.id),
+            }))
+          : [],
+    },
+    {
+      title: 'Tools',
+      items: canEdit
+        ? [
+            { label: 'Add many', emoji: '📷', onPress: () => router.push('/item/bulk') },
+            { label: 'Import order', emoji: '🧾', onPress: () => router.push('/import') },
+            { label: 'Declutter', emoji: '🧺', note: declutterCount ? String(declutterCount) : undefined, onPress: () => router.push('/declutter') },
+          ]
+        : [],
+    },
+    { items: [{ label: 'Settings', emoji: '⚙️', onPress: () => router.push('/settings') }] },
+  ];
+
+  const toolbar = canEdit ? undefined : (
+    <Text style={styles.viewOnly}>👀  View only — {viewing?.name} shared this closet with you.</Text>
   );
 
   return (
@@ -70,9 +100,11 @@ export default function ClosetScreen() {
           }}
           onPressItem={(item) => router.push(`/item/${item.id}`)}
           header={toolbar}
+          typeChips={false}
         />
       )}
       {canEdit && <Fab onPress={() => router.push('/item/new')} />}
+      <MenuSheet visible={menuOpen} onClose={() => setMenuOpen(false)} sections={menu} />
     </View>
   );
 }
@@ -81,8 +113,5 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   retry: { alignSelf: 'center', marginBottom: 48 },
   retryText: { fontFamily: F.semibold },
-  tools: { gap: 8, paddingBottom: 6 },
-  tool: { backgroundColor: C.surface, borderRadius: R.pill, paddingHorizontal: 14, minHeight: 36, justifyContent: 'center' },
-  viewOnly: { color: C.muted, paddingBottom: 6 },
-  toolText: { fontFamily: F.semibold, color: C.accentText },
+  viewOnly: { color: C.muted, paddingHorizontal: 4, paddingBottom: 6 },
 });

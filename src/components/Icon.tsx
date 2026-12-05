@@ -2,7 +2,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { C } from '@/theme';
 
 /** Line icons: 2px stroke, round caps (design system). Hanger + sparkle come from assets/logo-mark.svg. */
-export type IconName = 'closet' | 'outfits' | 'trips' | 'calendar' | 'plus' | 'settings';
+export type IconName = 'closet' | 'outfits' | 'trips' | 'calendar' | 'plus' | 'settings' | 'menu' | 'filter' | 'check';
 
 export function Icon({ name, size = 24, color = C.ink }: { name: IconName; size?: number; color?: string }) {
   const p = { stroke: color, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
@@ -36,6 +36,9 @@ export function Icon({ name, size = 24, color = C.ink }: { name: IconName; size?
         </>
       )}
       {name === 'plus' && <Path d="M12 5v14M5 12h14" {...p} strokeWidth={2.5} />}
+      {name === 'menu' && <Path d="M4 7h16M4 12h16M4 17h16" {...p} />}
+      {name === 'filter' && <Path d="M4 5h16l-6.2 7.4v5.1L10.2 19v-6.6L4 5Z" {...p} />}
+      {name === 'check' && <Path d="m5 12.5 4.5 4.5L19 7.5" {...p} strokeWidth={2.5} />}
       {name === 'settings' && (
         <>
           <Path d="M4 7h10M18 7h2M4 17h4M12 17h8" {...p} />

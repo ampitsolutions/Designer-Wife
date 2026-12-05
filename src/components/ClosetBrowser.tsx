@@ -15,6 +15,7 @@ import { CLOTHING_TYPES, SEASONS } from '@/config';
 import { activeFilterCount, distinctValues, emptyFilter, filterItems, type ClosetFilter } from '@/lib/filters';
 import type { Item } from '@/lib/items';
 import { Button } from './ui';
+import { Icon } from './Icon';
 import { ItemThumb } from './ItemThumb';
 import { gridColumns, page, TILE_TARGET, TILE_TARGET_TABLET, useIsTablet, wide, WIDE_MAX_WIDTH } from '@/lib/layout';
 import { C, F, input as inputBase, R } from '@/theme';
@@ -58,6 +59,7 @@ export function ClosetBrowser({
   onPressItem,
   selectedIds,
   header,
+  typeChips = true,
   emptyText = 'Your closet is empty. Tap + to add your first item.',
 }: {
   items: Item[];
@@ -66,6 +68,8 @@ export function ClosetBrowser({
   onPressItem: (item: Item) => void;
   selectedIds?: string[];
   header?: React.ReactElement;
+  /** Quick Top / Bottom / Dress… chips under the search. Off on the Closet tab to keep it calm (types are in Filters). */
+  typeChips?: boolean;
   emptyText?: string;
 }) {
   const window = useWindowDimensions();
@@ -96,14 +100,18 @@ export function ClosetBrowser({
           autoCapitalize="none"
           clearButtonMode="while-editing"
         />
-        <Pressable style={[styles.filterBtn, nFilters > 0 && styles.filterBtnOn]} onPress={() => setShowFilters(true)}>
-          <Text style={[styles.filterText, nFilters > 0 && styles.chipTextOn]}>
-            Filters{nFilters ? ` (${nFilters})` : ''}
-          </Text>
+        <Pressable
+          style={[styles.filterBtn, nFilters > 0 && styles.filterBtnOn]}
+          onPress={() => setShowFilters(true)}
+          accessibilityRole="button"
+          accessibilityLabel={nFilters ? `Filters, ${nFilters} on` : 'Filters'}
+        >
+          <Icon name="filter" size={22} color={nFilters > 0 ? C.white : C.ink} />
+          {nFilters > 0 && <Text style={styles.filterCount}>{nFilters}</Text>}
         </Pressable>
       </View>
 
-      {usedTypes.length > 1 && (
+      {typeChips && usedTypes.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[wide, styles.typeScroll]} contentContainerStyle={[styles.typeBar, tablet && styles.padTablet]}>
           {usedTypes.map((t) => {
             const on = filter.types.includes(t);
@@ -182,9 +190,9 @@ const styles = StyleSheet.create({
   padTablet: { paddingHorizontal: GAP_TABLET },
   searchRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 8, paddingTop: 8 },
   search: { ...inputBase, flex: 1 },
-  filterBtn: { borderWidth: 1, borderColor: C.borderStrong, borderRadius: 10, paddingHorizontal: 12, justifyContent: 'center' },
+  filterBtn: { borderWidth: 1, borderColor: C.borderStrong, borderRadius: R.sm, minWidth: 48, paddingHorizontal: 12, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center' },
+  filterCount: { color: C.white, fontFamily: F.semibold },
   filterBtnOn: { backgroundColor: C.ink, borderColor: C.ink },
-  filterText: { color: C.ink, fontFamily: F.semibold },
   // Never let the list below squeeze this row (on the website the chips got cut in half).
   typeScroll: { flexGrow: 0, flexShrink: 0 },
   typeBar: { gap: 6, paddingHorizontal: 8, paddingTop: 8 },
