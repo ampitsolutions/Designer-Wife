@@ -47,7 +47,8 @@ src/app/                 screens (Expo Router)
   declutter.tsx, settings.tsx, sign-in.tsx, _layout.tsx (auth gate, fonts, stack)
 src/components/          ui.tsx (Button, Fab, Banner, Empty), Icon.tsx (line icons, LogoMark),
                          ClosetBrowser (search/filter grid), ItemForm, ChipInput, OutfitEditor,
-                         PersonSwitcher, ItemThumb/OutfitCollage, DateField, MenuSheet (bottom-sheet menu)
+                         PersonSwitcher, ItemThumb/OutfitCollage, DateField, MenuSheet (bottom-sheet menu),
+                         TabBar (floating pill tab bar; sizes in TAB_BAR in config.ts)
 src/lib/                 data + logic (no UI):
   supabase.ts auth.tsx   client + session
   googleAuth.ts          Google sign-in (button hidden until enabled in Supabase)
