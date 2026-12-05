@@ -21,6 +21,7 @@ Private iOS/Android app (and website) for two people to catalogue clothes, build
 - [x] Manage someone else's closet (Settings → give access); matching couple looks; trip plans for both
 - [x] App icon and splash
 - [x] Website version on GitHub Pages, same data and sign-in as the app (see [docs/WEBSITE.md](docs/WEBSITE.md))
+- [x] Floating tab bar, lifted above the home indicator
 - [x] Calmer Closet tab: search + filter icon; switch closet and tools in the ☰ menu
 - [x] Website installs on iPhone as a home-screen app (PWA); viewport tests at iPhone/iPad sizes gate every deploy
 - [ ] Background removal (needs an installed build, see docs/PHONE_TESTING.md)

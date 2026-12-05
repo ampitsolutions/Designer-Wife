@@ -59,5 +59,5 @@ export const GOOGLE_CALLBACK_PATH = 'auth-callback';
 export const DEDUPE_MIN_SCORE = 0.6;
 export const DEDUPE_MAX_MATCHES = 3;
 
-// Website tab bar height (pt), before the iPhone home-indicator space is added.
-export const TAB_BAR_HEIGHT_WEB = 58;
+// Bottom tab bar (floating pill). lift = extra space above the home indicator / screen edge so it's easy to reach.
+export const TAB_BAR = { height: 64, maxWidth: 520, lift: 8, minBottomGap: 12 };
