@@ -58,8 +58,19 @@ async function clippedText(page: Page) {
 for (const screen of SCREENS) {
   test(`${screen.name} fits the screen`, async ({ page }, info) => {
     await mockBackend(page);
+    const log: string[] = [];
+    page.on('console', (m) => m.type() === 'error' && log.push(`console: ${m.text()}`));
+    page.on('pageerror', (e) => log.push(`page error: ${e.message}`));
+    page.on('requestfailed', (r) => log.push(`failed: ${r.method()} ${r.url()} ${r.failure()?.errorText}`));
+    page.on('response', (r) => r.url().includes('supabase') && log.push(`${r.status()} ${r.request().method()} ${r.url().slice(0, 120)}`));
     await page.goto(`.${screen.path}`);
-    await expect(page.getByText(screen.ready, { exact: true }).first()).toBeVisible({ timeout: 20_000 });
+    try {
+      await expect(page.getByText(screen.ready, { exact: true }).first()).toBeVisible({ timeout: 20_000 });
+    } catch (e) {
+      // Shown in the CI log: what the page said and which requests went wrong.
+      console.log(`--- ${screen.name} @ ${page.url()}\n${(await page.locator('body').innerText()).slice(0, 400)}\n${log.join('\n')}`);
+      throw e;
+    }
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(400); // let images and fonts settle
 
