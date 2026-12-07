@@ -131,8 +131,8 @@ export function OutfitEditor({
             </View>
             <View style={styles.switchRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.switchLabel}>Share with partner</Text>
-                <Text style={styles.meta}>They can see this outfit and its items.</Text>
+                <Text style={styles.switchLabel}>Share this outfit</Text>
+                <Text style={styles.meta}>Only people you share closets with can see it.</Text>
               </View>
               <Switch value={shared} onValueChange={setShared} />
             </View>

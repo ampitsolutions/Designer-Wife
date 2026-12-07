@@ -6,6 +6,7 @@ import { supabase } from './supabase';
 /**
  * Whose closet you're working in, and whose closets you can see or manage.
  * "People" = you + everyone who gave you EDIT access. "Viewable" also adds closets shared with you to view only.
+ * Closets are private: profiles only returns people you're connected to (migration 0009).
  */
 export type Access = 'view' | 'edit';
 export type Person = { id: string; name: string; isMe: boolean; canEdit: boolean };
@@ -71,6 +72,14 @@ export async function setAccess(me: string, personId: string, access: Access | '
         : await q.insert({ owner_id: me, manager_id: personId, access });
   if (error) throw error;
   await loadPeople(me);
+}
+
+/** Share MY closet with someone by their account email. Returns their name. */
+export async function shareByEmail(me: string, email: string, access: Access) {
+  const { data, error } = await supabase.rpc('share_closet', { email: email.trim(), level: access });
+  if (error) throw error;
+  await loadPeople(me);
+  return (data as { id: string; name: string | null } | null)?.name ?? null;
 }
 
 /** Stop seeing or managing someone else's closet. */
