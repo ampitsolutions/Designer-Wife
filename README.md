@@ -13,6 +13,7 @@ Private iOS/Android app (and website) for two people to catalogue clothes, build
 - [x] Closet search and filters (type, colour, occasion, season)
 - [x] Outfits: build, favourite, share with partner, AI outfit ideas
 - [x] Trips: dates, itinerary, share, weather, AI day-by-day outfits, packing checklist
+- [x] Privacy: every closet is private; share yours by email (view or edit) in Settings
 - [x] Calendar: plan outfits for events, repeat warnings
 - [x] Add many photos at once (auto-tagged and saved)
 - [x] Crop photos before upload (new item, add many, change photo) and re-crop a saved photo

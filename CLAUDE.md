@@ -13,7 +13,7 @@ and say only what he must do himself (e.g. run a migration, redeploy a function)
 
 - **Expo SDK 58**, React Native, TypeScript (strict), **Expo Router** (routes in `src/app/`). Tested in **Expo Go**
   on iPhone/iPad — avoid native modules Expo Go doesn't bundle (that needs a dev build, see `docs/PHONE_TESTING.md`).
-- **Supabase**: email/password + Google auth (sign-ups disabled; two users; Google setup in `docs/GOOGLE_SIGN_IN.md`), Postgres with row level security, Storage bucket
+- **Supabase**: email/password + Google auth (sign-ups disabled; accounts are added by the owner; Google setup in `docs/GOOGLE_SIGN_IN.md`), Postgres with row level security, Storage bucket
   `wardrobe-photos` (private, folder per owner id), one Edge Function `stylist` for all AI.
 - **Gemini API** (free tier) called only from the Edge Function. Default model `gemini-3.5-flash-lite` (fast; 3.8 Flash hung on the free tier), fallbacks `gemini-3.1-flash-lite`, `gemini-3.8-flash`; thinking level `low`.
 - **Open-Meteo** (no key) for weather, called from the app.
@@ -60,7 +60,7 @@ src/lib/                 data + logic (no UI):
   weather.ts dates.ts filters.ts declutter.ts repeats.ts layout.ts   pure helpers
 src/theme.ts             design tokens (C colours, F fonts, S spacing, R radius, T text styles, input)
 src/config.ts            app settings (types, seasons, limits, AI function name, declutter months…)
-supabase/migrations/     0001…0008 SQL, run in order in the Supabase SQL Editor
+supabase/migrations/     0001…0009 SQL, run in order in the Supabase SQL Editor
 supabase/functions/stylist/index.ts   the only Edge Function
 assets/DESIGN.md         design system (neon green) — source of truth for UI
 docs/PHONE_TESTING.md    Expo Go vs installed build
@@ -82,6 +82,9 @@ e2e/                     Playwright viewport tests (no-clipped-text check at iPh
 - **Ownership**: items, outfits, wear logs, packing lines and trip-day items have an owner. When acting in a closet
   you manage, pass the owner explicitly (`owner_id`, `uploadPhoto(ownerId, …)`, `logWear([{id, owner_id}])`).
   The active person comes from `usePeople()`.
+- **Privacy**: closets are private by default and the app has more than two users. Never list all users —
+  `profiles` only returns people you're connected to (`is_connected`: closet shared either way, or same trip).
+  Share closets by email (`share_closet` RPC). Shared outfits reach only closet-connected people (`closet_connected`).
 - **Database changes**: add a NEW migration file (`0008_…sql`), never edit old ones. Make it re-runnable
   (`create or replace`, `drop policy if exists`, `add column if not exists`). Access rules use
   `can_manage(owner)`; avoid policies that query each other's tables (infinite recursion) — use
@@ -106,7 +109,7 @@ e2e/                     Playwright viewport tests (no-clipped-text check at iPh
 Built: sign-in (email + Google); closet (photo, crop, compress, upload, AI tagging, search/filters, add many, import order, edit/delete);
 wear tracking + declutter; outfits (builder, favourites, share, AI ideas incl. "Together" matching looks);
 trips (dates, itinerary, share, weather, AI day plan + packing for everyone you manage); calendar with repeat
-warnings; sharing closets (view-only or edit); iPad layout; neon-green design system, icons, splash.
+warnings; sharing closets by email (view-only or edit; private by default); iPad layout; neon-green design system, icons, splash.
 
 Not done: on-device background removal (needs dev build); forwarding order emails (needs inbound email);
 installed build / TestFlight (no paid Apple account — Developer Mode only).
