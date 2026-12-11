@@ -66,6 +66,17 @@ export function clearCloset() {
   emit();
 }
 
+/** Updates one item in whichever loaded closet holds it (after a small change saved elsewhere). */
+export function patchItem(id: string, patch: Partial<Item>) {
+  for (const [personId, c] of Object.entries(state.closets)) {
+    if (c.items.some((i) => i.id === id))
+      setCloset(personId, { items: c.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) });
+  }
+}
+
+/** The signed URL for a photo, if loaded. */
+export const photoUrlFor = (key: string | null | undefined) => (key ? state.urls[key] : undefined);
+
 /** Finds an item in any loaded closet. */
 export const findItem = (id: string): Item | undefined => {
   for (const c of Object.values(state.closets)) {

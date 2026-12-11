@@ -2,7 +2,9 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { C } from '@/theme';
 
 /** Line icons: 2px stroke, round caps (design system). Hanger + sparkle come from assets/logo-mark.svg. */
-export type IconName = 'closet' | 'outfits' | 'trips' | 'calendar' | 'plus' | 'settings' | 'menu' | 'filter' | 'check';
+export type IconName =
+  | 'closet' | 'outfits' | 'trips' | 'calendar' | 'plus' | 'settings' | 'menu' | 'filter' | 'check'
+  | 'chevronLeft' | 'chevronRight' | 'lock' | 'unlock' | 'shuffle';
 
 export function Icon({ name, size = 24, color = C.ink }: { name: IconName; size?: number; color?: string }) {
   const p = { stroke: color, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
@@ -39,6 +41,15 @@ export function Icon({ name, size = 24, color = C.ink }: { name: IconName; size?
       {name === 'menu' && <Path d="M4 7h16M4 12h16M4 17h16" {...p} />}
       {name === 'filter' && <Path d="M4 5h16l-6.2 7.4v5.1L10.2 19v-6.6L4 5Z" {...p} />}
       {name === 'check' && <Path d="m5 12.5 4.5 4.5L19 7.5" {...p} strokeWidth={2.5} />}
+      {name === 'chevronLeft' && <Path d="m15 6-6 6 6 6" {...p} strokeWidth={2.2} />}
+      {name === 'chevronRight' && <Path d="m9 6 6 6-6 6" {...p} strokeWidth={2.2} />}
+      {(name === 'lock' || name === 'unlock') && (
+        <>
+          <Rect x={5} y={11} width={14} height={10} rx={2} {...p} />
+          <Path d={name === 'lock' ? 'M8 11V8a4 4 0 0 1 8 0v3' : 'M8 11V8a4 4 0 0 1 7.5-2'} {...p} />
+        </>
+      )}
+      {name === 'shuffle' && <Path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" {...p} />}
       {name === 'settings' && (
         <>
           <Path d="M4 7h10M18 7h2M4 17h4M12 17h8" {...p} />
