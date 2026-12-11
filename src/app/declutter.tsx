@@ -12,7 +12,7 @@ import { addDays, today } from '@/lib/dates';
 import { declutterSuggestions } from '@/lib/declutter';
 import { deleteItem, setItemStatus, type Item, type ItemStatus } from '@/lib/items';
 import { deletePhoto } from '@/lib/photos';
-import { logWear, useWear } from '@/lib/wear';
+import { useUsedItemIds } from '@/lib/outfits';
 import { page } from '@/lib/layout';
 import { C, F, R } from '@/theme';
 
@@ -29,7 +29,7 @@ function Action({ label, onPress, tone }: { label: string; onPress: () => void; 
 export default function Declutter() {
   const { activeId, active } = usePeople();
   const closet = useCloset(activeId);
-  const { wear, reload } = useWear();
+  const { used, reload } = useUsedItemIds();
   const [tab, setTab] = useState<Tab>('suggest');
 
   useFocusEffect(
@@ -39,7 +39,7 @@ export default function Declutter() {
   );
 
   const now = today();
-  const suggestions = useMemo(() => declutterSuggestions(closet.all, wear, now), [closet.all, wear, now]);
+  const suggestions = useMemo(() => declutterSuggestions(closet.all, used, now), [closet.all, used, now]);
   const donate = closet.all.filter((i) => i.status === 'donate');
   const sell = closet.all.filter((i) => i.status === 'sell');
 
@@ -55,7 +55,6 @@ export default function Declutter() {
 
   const keep = (i: Item) => act(() => setItemStatus(i.id, 'active', addDays(now, KEEP_SNOOZE_MONTHS * 30)));
   const mark = (i: Item, s: ItemStatus) => act(() => setItemStatus(i.id, s));
-  const woreToday = (i: Item) => act(() => logWear([i]));
   const gone = (i: Item) =>
     Alert.alert(`Remove "${i.name || 'this item'}" for good?`, 'It is deleted from your closet, outfits and plans.', [
       { text: 'Cancel', style: 'cancel' },
@@ -114,7 +113,6 @@ export default function Declutter() {
                 {tab === 'suggest' ? (
                   <>
                     <Action label="Keep" onPress={() => keep(item)} />
-                    <Action label="Wore today" onPress={() => woreToday(item)} />
                     <Action label="Donate" onPress={() => mark(item, 'donate')} />
                     <Action label="Sell" onPress={() => mark(item, 'sell')} />
                   </>
@@ -131,7 +129,7 @@ export default function Declutter() {
         ListHeaderComponent={
           tab === 'suggest' && suggestions.length ? (
             <Text style={styles.hint}>
-              Clothes you haven't worn in a while. "Keep" hides one for {KEEP_SNOOZE_MONTHS} months. Donate and Sell move it out of
+              Pieces that aren't in any outfit yet. Style one on the Stage, or let it go. "Keep" hides one for {KEEP_SNOOZE_MONTHS} months. Donate and Sell move it out of
               your closet and outfit ideas until you're done.
             </Text>
           ) : undefined
@@ -140,7 +138,7 @@ export default function Declutter() {
           tab === 'suggest' ? (
             <Empty
               title="Nothing to declutter"
-              note='Log what you wear with "Wore it today" on an item or outfit. Unworn clothes show up here after a few months.'
+              note="Pieces that aren't in any outfit after a few months show up here."
             />
           ) : (
             <Empty title={`Nothing set aside to ${tab}`} />

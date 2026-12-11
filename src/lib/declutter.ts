@@ -1,7 +1,6 @@
-import { DECLUTTER_NEVER_WORN_MONTHS, DECLUTTER_UNWORN_MONTHS } from '@/config';
+import { DECLUTTER_UNUSED_MONTHS } from '@/config';
 
 type ItemLike = { id: string; status: string; keep_until: string | null; created_at: string };
-type WearLike = { last_worn: string };
 
 export type Suggestion<T> = { item: T; reason: string; months: number };
 
@@ -15,28 +14,18 @@ export function monthsBetween(from: string, to: string) {
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 /**
- * Items worth reconsidering: not worn in DECLUTTER_UNWORN_MONTHS, or never worn and in the
- * closet for DECLUTTER_NEVER_WORN_MONTHS. Skips items set aside or snoozed with "Keep".
- * Longest-unworn first.
+ * Items worth reconsidering: not in any saved outfit (`usedIds`) and in the closet for at least
+ * DECLUTTER_UNUSED_MONTHS. Skips items set aside or snoozed with "Keep". Oldest first.
+ * (No wear logging: nobody logs every wear, so outfits are the signal.)
  */
-export function declutterSuggestions<T extends ItemLike>(
-  items: T[],
-  wear: Record<string, WearLike | undefined>,
-  today: string,
-): Suggestion<T>[] {
+export function declutterSuggestions<T extends ItemLike>(items: T[], usedIds: Set<string>, today: string): Suggestion<T>[] {
   const out: Suggestion<T>[] = [];
   for (const item of items) {
     if (item.status !== 'active') continue;
     if (item.keep_until && item.keep_until > today) continue;
-    const w = wear[item.id];
-    if (w) {
-      const m = monthsBetween(w.last_worn, today);
-      if (m >= DECLUTTER_UNWORN_MONTHS) out.push({ item, months: m, reason: `Not worn in ${plural(m, 'month')}` });
-    } else {
-      const m = monthsBetween(item.created_at.slice(0, 10), today);
-      if (m >= DECLUTTER_NEVER_WORN_MONTHS)
-        out.push({ item, months: m, reason: `Never worn · added ${plural(m, 'month')} ago` });
-    }
+    if (usedIds.has(item.id)) continue;
+    const m = monthsBetween(item.created_at.slice(0, 10), today);
+    if (m >= DECLUTTER_UNUSED_MONTHS) out.push({ item, months: m, reason: `Not in any outfit · added ${plural(m, 'month')} ago` });
   }
   return out.sort((a, b) => b.months - a.months);
 }

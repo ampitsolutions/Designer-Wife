@@ -8,7 +8,7 @@ const SCREENS: { name: string; path: string; ready: string }[] = [
   { name: 'outfits', path: '/outfits', ready: 'Fall brunch' },
   { name: 'trips', path: '/trips', ready: 'Lisbon getaway' },
   { name: 'calendar', path: '/calendar', ready: 'Diwali dinner' },
-  { name: 'item', path: '/item/item-0', ready: 'Not worn yet' },
+  { name: 'item', path: '/item/item-0', ready: 'Not wearing it any more?' },
   { name: 'settings', path: '/settings', ready: 'Settings' },
 ];
 

@@ -9,14 +9,14 @@ import { useCloset } from '@/lib/closet';
 import { today } from '@/lib/dates';
 import { declutterSuggestions } from '@/lib/declutter';
 import { usePeople } from '@/lib/people';
-import { useWear } from '@/lib/wear';
+import { useUsedItemIds } from '@/lib/outfits';
 import { C, F } from '@/theme';
 
 export default function ClosetScreen() {
   const { viewable, viewing, viewingId, setActive } = usePeople();
   const closet = useCloset(viewingId);
   const canEdit = !!viewing?.canEdit;
-  const { wear, reload } = useWear();
+  const { used, reload } = useUsedItemIds();
 
   useFocusEffect(
     useCallback(() => {
@@ -25,8 +25,8 @@ export default function ClosetScreen() {
   );
 
   const declutterCount = useMemo(
-    () => declutterSuggestions(closet.all, wear, today()).length + closet.all.filter((i) => i.status !== 'active').length,
-    [closet.all, wear],
+    () => declutterSuggestions(closet.all, used, today()).length + closet.all.filter((i) => i.status !== 'active').length,
+    [closet.all, used],
   );
 
   // Things you don't need every day live in the menu (top right): whose closet, add many, import, declutter, settings.

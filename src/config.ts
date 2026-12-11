@@ -37,10 +37,8 @@ export const REPEAT_WINDOW_DAYS = 60;
 // Trips longer than this are refused (keeps AI requests and weather lookups small).
 export const MAX_TRIP_DAYS = 30;
 
-// Declutter: suggest items not worn for this many months...
-export const DECLUTTER_UNWORN_MONTHS = 12;
-// ...or never worn and added at least this many months ago.
-export const DECLUTTER_NEVER_WORN_MONTHS = 3;
+// Declutter: suggest items that aren't in any saved outfit and were added at least this many months ago.
+export const DECLUTTER_UNUSED_MONTHS = 6;
 // "Keep" hides an item from declutter suggestions for this many months.
 export const KEEP_SNOOZE_MONTHS = 6;
 
