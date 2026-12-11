@@ -62,3 +62,21 @@ export const DEDUPE_MAX_MATCHES = 3;
 
 // Bottom tab bar (floating pill). lift = extra space above the home indicator / screen edge so it's easy to reach.
 export const TAB_BAR = { height: 64, maxWidth: 520, lift: 8, minBottomGap: 12 };
+
+// The Stage (Closet tab): which clothing types fill each layer row.
+export const STAGE_LAYERS = {
+  layer: ['Outerwear'],
+  top: ['Top'],
+  bottom: ['Bottom'],
+  onepiece: ['Dress', 'Ethnic wear'],
+  shoes: ['Shoes'],
+} as const;
+
+// Today's weather on the Stage comes from this place (Open-Meteo, free).
+export const STAGE_WEATHER_PLACE = 'Toronto';
+
+// Colours that go with anything when the Stage scores a look.
+export const NEUTRAL_COLOURS = [
+  'black', 'white', 'off-white', 'ivory', 'cream', 'beige', 'tan', 'camel', 'brown', 'grey', 'gray',
+  'charcoal', 'navy', 'denim', 'khaki', 'silver', 'gold', 'nude',
+];
