@@ -39,7 +39,7 @@ Install Expo packages with `npx expo install <pkg>` so versions match SDK 58.
 ```
 src/app/                 screens (Expo Router)
   (tabs)/                Closet (index), Outfits, Trips, Calendar
-  item/                  new, [id] (edit/wear/photo/donate), bulk (add many)
+  item/                  new, [id] (edit/photo/donate), bulk (add many)
   outfit/                new, [id], ideas (AI)
   trip/                  edit (new/edit), [id] (detail + AI plan), day/[id], packing/[id]
   event/edit.tsx         calendar event
@@ -47,20 +47,23 @@ src/app/                 screens (Expo Router)
   declutter.tsx, settings.tsx, sign-in.tsx, _layout.tsx (auth gate, fonts, stack)
 src/components/          ui.tsx (Button, Fab, Banner, Empty), Icon.tsx (line icons, LogoMark),
                          ClosetBrowser (search/filter grid), ItemForm, ChipInput, OutfitEditor,
-                         PersonSwitcher, ItemThumb/OutfitCollage, DateField, MenuSheet (bottom-sheet menu),
+                         PersonSwitcher, ItemThumb/OutfitCollage, CutoutImage (photo clipped to its outline),
+                         StageView (mix & match on the Closet tab), DateField, MenuSheet (bottom-sheet menu),
                          TabBar (floating pill tab bar; sizes in TAB_BAR in config.ts)
 src/lib/                 data + logic (no UI):
   supabase.ts auth.tsx   client + session
   googleAuth.ts          Google sign-in (button hidden until enabled in Supabase)
   closet.ts              shared store of closets per person (useCloset, refreshCloset, findItem, photo URLs)
   people.ts              whose closet is active, who you can manage (usePeople)
-  items.ts outfits.ts trips.ts events.ts wear.ts profiles.ts   table access
+  items.ts outfits.ts trips.ts events.ts profiles.ts   table access
+  cutouts.ts             background queue: stylist traces garment outlines (free), saved in items.cutout
+  stage.ts               pure Stage logic: layers, shuffle, match score (test with npx tsx)
   ai.ts                  calls the `stylist` function (tag, outfits, trip, order) with retry + timeouts
   photos.ts geometry.ts  pick/compress/crop/upload photos, signed URLs
   weather.ts dates.ts filters.ts declutter.ts repeats.ts layout.ts   pure helpers
 src/theme.ts             design tokens (C colours, F fonts, S spacing, R radius, T text styles, input)
 src/config.ts            app settings (types, seasons, limits, AI function name, declutter months…)
-supabase/migrations/     0001…0009 SQL, run in order in the Supabase SQL Editor
+supabase/migrations/     0001…0010 SQL, run in order in the Supabase SQL Editor
 supabase/functions/stylist/index.ts   the only Edge Function
 assets/DESIGN.md         design system (neon green) — source of truth for UI
 docs/PHONE_TESTING.md    Expo Go vs installed build
@@ -79,8 +82,8 @@ e2e/                     Playwright viewport tests (no-clipped-text check at iPh
   Gemini key lives only as Supabase secret `GEMINI_API_KEY` (optional `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, `GEMINI_THINKING`, `GEMINI_TIMEOUT_MS`, `GEMINI_TOTAL_MS`).
 - **Data access**: screens call `src/lib/*` functions, not Supabase directly. After changing items, call
   `refreshCloset(ownerId)`.
-- **Ownership**: items, outfits, wear logs, packing lines and trip-day items have an owner. When acting in a closet
-  you manage, pass the owner explicitly (`owner_id`, `uploadPhoto(ownerId, …)`, `logWear([{id, owner_id}])`).
+- **Ownership**: items, outfits, packing lines and trip-day items have an owner. When acting in a closet
+  you manage, pass the owner explicitly (`owner_id`, `uploadPhoto(ownerId, …)`).
   The active person comes from `usePeople()`.
 - **Privacy**: closets are private by default and the app has more than two users. Never list all users —
   `profiles` only returns people you're connected to (`is_connected`: closet shared either way, or same trip).
@@ -98,7 +101,9 @@ e2e/                     Playwright viewport tests (no-clipped-text check at iPh
   Dialogs on web are drawn in-app by `AlertHost` (`src/components/ConfirmDialog.tsx`), not `window.confirm`. Platform-specific components use `.web.tsx` files (e.g. `DateField.web.tsx`). Check web with
   `npm run test:web`. On web, a horizontal ScrollView inside a flex column needs `flexShrink: 0` or it gets
   squeezed (cut chips). New screens: add them to `SCREENS` in `e2e/viewport.spec.ts`.
-- **Keep the Closet tab calm**: search + filter icon + grid. Rarely used things (switch closet, Add many, Import order,
+- **Keep the Closet tab calm**: Stage (default) or Grid (search + filter icon + grid), switched in the header.
+  No wear logging — it was removed on purpose (nobody logs every wear); declutter uses "not in any outfit".
+  No paid image models: cut-outs come from the free outline trace, not image editing. Rarely used things (switch closet, Add many, Import order,
   Declutter, Settings) go in the ☰ menu (`MenuSheet`), not as chips on the screen.
 - **Copy/voice**: like a stylish best friend — warm, short sentences, suggest, never scold.
 - **Workflow**: small commits, one feature per branch, typecheck + bundle check before pushing, update README status.
@@ -107,11 +112,11 @@ e2e/                     Playwright viewport tests (no-clipped-text check at iPh
 ## Current state (Nov 2026)
 
 Built: sign-in (email + Google); closet (photo, crop, compress, upload, AI tagging, search/filters, add many, import order, edit/delete);
-wear tracking + declutter; outfits (builder, favourites, share, AI ideas incl. "Together" matching looks);
+declutter (not in any outfit); the Stage (mix & match, default Closet view); free cut-outs; outfits (builder, favourites, share, AI ideas incl. "Together" matching looks);
 trips (dates, itinerary, share, weather, AI day plan + packing for everyone you manage); calendar with repeat
 warnings; sharing closets by email (view-only or edit; private by default); iPad layout; neon-green design system, icons, splash.
 
-Not done: on-device background removal (needs dev build); forwarding order emails (needs inbound email);
+Not done: pixel-perfect background removal (outlines are polygons; photos aren't edited); forwarding order emails (needs inbound email);
 installed build / TestFlight (no paid Apple account — Developer Mode only).
 
 Feature board + test plan (Claude Sheet): https://claude.ai/artifact/KfncCzuzc3bgfUQRh4vnAk

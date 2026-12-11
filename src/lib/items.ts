@@ -20,7 +20,11 @@ export type Item = {
   purchased_on: string | null;
   source: string;
   created_at: string;
+  /** Outline of the garment in the photo (see migration 0010). Null until traced. */
+  cutout: Cutout | null;
 };
+
+export type Cutout = { v: 1; outline: [number, number][]; ar: number } | { v: 1; none: true };
 
 export type ItemStatus = 'active' | 'donate' | 'sell';
 
@@ -31,7 +35,7 @@ export type ItemFields = Pick<
 
 const COLUMNS =
   'id, owner_id, name, photo_key, type, colours, tags, occasions, seasons, formality, notes, ' +
-  'status, keep_until, brand, size, retailer, purchased_on, source, created_at';
+  'status, keep_until, brand, size, retailer, purchased_on, source, created_at, cutout';
 
 /** Extra fields that can be set when creating an item (e.g. from an order). */
 export type ItemExtras = Partial<Pick<Item, 'brand' | 'size' | 'retailer' | 'purchased_on' | 'source'>>;
@@ -64,7 +68,13 @@ export async function createItem(
 }
 
 export async function setItemPhoto(id: string, photo_key: string) {
-  const { error } = await supabase.from('items').update({ photo_key }).eq('id', id);
+  // A new photo needs a new outline, so clear the old one.
+  const { error } = await supabase.from('items').update({ photo_key, cutout: null }).eq('id', id);
+  if (error) throw error;
+}
+
+export async function setItemCutout(id: string, cutout: Cutout) {
+  const { error } = await supabase.from('items').update({ cutout }).eq('id', id);
   if (error) throw error;
 }
 

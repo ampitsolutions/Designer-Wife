@@ -2,6 +2,7 @@
 // One AI endpoint for the app. The Gemini key stays here as a secret and never ships in the app.
 //
 //   { action: "tag",     image, mimeType?, types, formalities, seasons }  → { suggestion }
+//   { action: "cutout",  image, mimeType?, type? }                         → { outline: [[x,y],...] | null }  (x, y 0–1)
 //   { action: "outfits", occasion, date?, weather?, closet }               → { outfits: [...] }
 //   { action: "trip",    destination, days: [{date, weather, activities}], itinerary?, closet }
 //                                                                          → { days: [...], packing: [...] }
@@ -185,6 +186,65 @@ async function tag(body: any) {
     'Give 3 to 8 useful tags. If more than one item is visible, describe the most prominent one.';
   const suggestion = await gemini([{ inline_data: { mime_type: mimeType, data: image } }, { text: prompt }], schema, 0.2);
   return { suggestion };
+}
+
+// Outline of the garment, so the app can show it cut out from the background (free: no image model needed).
+async function cutout(body: any) {
+  const { image, mimeType = 'image/jpeg', type } = body;
+  if (!image) throw new HttpError(400, 'image (base64) is required');
+  if (image.length * 0.75 > MAX_IMAGE_BYTES) throw new HttpError(413, 'Image too large');
+
+  const point = list(int(), { description: '[x, y]' });
+  const schema = obj({
+    found: { type: 'BOOLEAN' },
+    box_2d: list(int(), { description: '[ymin, xmin, ymax, xmax], 0-1000' }),
+    outline: list(point, { description: 'Polygon around the garment edge, [x, y] points, 0-1000 over the whole image' }),
+  });
+  const what = typeof type === 'string' && type.trim() ? `the ${type.trim().toLowerCase()}` : 'the main clothing item';
+  const prompt =
+    `Segment ${what} in this photo. Trace its outline as a polygon of 30 to 90 [x, y] points that follow the edge closely, ` +
+    'including sleeves, straps and hems. Include only the garment itself: no skin, hands, face, hair, other clothes or background. ' +
+    'Give box_2d as [ymin, xmin, ymax, xmax]. All numbers are normalized to 0-1000 over the WHOLE image. ' +
+    'If no clothing item is visible, set found to false and leave the lists empty.';
+  const result = await gemini([{ inline_data: { mime_type: mimeType, data: image } }, { text: prompt }], schema, 0.1);
+  return { outline: cleanOutline(result) };
+}
+
+/** Checks the AI's polygon and returns it as 0–1 [x, y] points, or null if it isn't usable. */
+function cleanOutline(result: any): [number, number][] | null {
+  if (!result?.found) return null;
+  const raw: [number, number][] = (Array.isArray(result.outline) ? result.outline : [])
+    .filter((p: unknown) => Array.isArray(p) && p.length >= 2)
+    .map((p: number[]) => [Number(p[0]), Number(p[1])] as [number, number])
+    .filter(([x, y]: [number, number]) => Number.isFinite(x) && Number.isFinite(y) && x >= 0 && x <= 1000 && y >= 0 && y <= 1000);
+  if (raw.length < 6) return null;
+
+  // Models sometimes give [y, x] or coordinates relative to the box. Pick the reading that best fits the box.
+  const b = Array.isArray(result.box_2d) ? result.box_2d.map(Number) : [];
+  const box = b.length === 4 && b[2] > b[0] && b[3] > b[1] ? { y0: b[0], x0: b[1], y1: b[2], x1: b[3] } : null;
+  let pts = raw;
+  if (box) {
+    const pad = 40;
+    const inside = (ps: [number, number][]) =>
+      ps.filter(([x, y]) => x >= box.x0 - pad && x <= box.x1 + pad && y >= box.y0 - pad && y <= box.y1 + pad).length / ps.length;
+    const readings: [number, number][][] = [
+      raw,
+      raw.map(([x, y]) => [y, x]),
+      raw.map(([x, y]) => [box.x0 + (x * (box.x1 - box.x0)) / 1000, box.y0 + (y * (box.y1 - box.y0)) / 1000]),
+    ];
+    pts = readings.reduce((best, r) => (inside(r) > inside(best) + 0.15 ? r : best), raw);
+  }
+
+  // Shoelace area: ignore tiny or degenerate shapes.
+  let area = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [x1, y1] = pts[i];
+    const [x2, y2] = pts[(i + 1) % pts.length];
+    area += x1 * y2 - x2 * y1;
+  }
+  if (Math.abs(area) / 2 / 1e6 < 0.01) return null;
+  const r4 = (n: number) => Math.round(n * 10) / 10000;
+  return pts.slice(0, 200).map(([x, y]) => [r4(x), r4(y)]);
 }
 
 async function outfits(body: any) {
@@ -388,7 +448,7 @@ async function order(body: any) {
   return { items };
 }
 
-const actions: Record<string, (body: any) => Promise<unknown>> = { tag, outfits, trip, order };
+const actions: Record<string, (body: any) => Promise<unknown>> = { tag, cutout, outfits, trip, order };
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });

@@ -17,7 +17,7 @@ Private iOS/Android app (and website) for two people to catalogue clothes, build
 - [x] Calendar: plan outfits for events, repeat warnings
 - [x] Add many photos at once (auto-tagged and saved)
 - [x] Crop photos before upload (new item, add many, change photo) and re-crop a saved photo
-- [x] Wear tracking ("Wore it today") and declutter list (donate / sell)
+- [x] Declutter list (pieces not in any outfit; donate / sell). Wear logging removed — nobody logs every wear
 - [x] Import from an online order: screenshots, PDF receipt or pasted email text
 - [x] Manage someone else's closet (Settings → give access); matching couple looks; trip plans for both
 - [x] App icon and splash
@@ -25,12 +25,13 @@ Private iOS/Android app (and website) for two people to catalogue clothes, build
 - [x] Floating tab bar, lifted above the home indicator
 - [x] Calmer Closet tab: search + filter icon; switch closet and tools in the ☰ menu
 - [x] Website installs on iPhone as a home-screen app (PWA); viewport tests at iPhone/iPad sizes gate every deploy
-- [ ] Background removal (needs an installed build, see docs/PHONE_TESTING.md)
+- [x] The Stage (Closet tab): mix & match tops, bottoms and shoes (or a dress / set, plus an optional layer); swipe or tap arrows, lock, shuffle, free match score, today's weather, save as an outfit. Grid view one tap away
+- [x] Free cut-outs: the stylist AI traces each garment's outline in the background (Gemini free tier) and the app clips the photo to it — needs migration `0010` and a stylist redeploy
 
 ## Setup (one time)
 
 1. **Supabase** — create a free project at supabase.com.
-   - SQL Editor → paste and run each file in `supabase/migrations/` in order (`0001` … `0007`).
+   - SQL Editor → paste and run each file in `supabase/migrations/` in order (`0001` … `0010`).
      Already ran some? Just run the ones you haven't; each is safe to run once.
    - Authentication → Users → **Add user** for each of you (email + password, tick *Auto confirm*).
    - Authentication → Sign In / Providers → turn **off** "Allow new users to sign up" (keeps the app private).

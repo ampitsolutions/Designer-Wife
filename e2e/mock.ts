@@ -33,6 +33,8 @@ const items = Array.from({ length: 14 }, (_, i) => ({
   purchased_on: null,
   source: 'photo',
   created_at: now,
+  // Every other item has a traced outline, so the Stage draws both cut-outs and plain photos.
+  cutout: i % 2 === 0 ? { v: 1, outline: [[0.2, 0.1], [0.8, 0.1], [0.9, 0.9], [0.1, 0.9]], ar: 1 } : null,
 }));
 
 const tables: Record<string, unknown[]> = {

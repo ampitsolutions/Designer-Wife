@@ -37,16 +37,17 @@ export const REPEAT_WINDOW_DAYS = 60;
 // Trips longer than this are refused (keeps AI requests and weather lookups small).
 export const MAX_TRIP_DAYS = 30;
 
-// Declutter: suggest items not worn for this many months...
-export const DECLUTTER_UNWORN_MONTHS = 12;
-// ...or never worn and added at least this many months ago.
-export const DECLUTTER_NEVER_WORN_MONTHS = 3;
+// Declutter: suggest items that aren't in any saved outfit and were added at least this many months ago.
+export const DECLUTTER_UNUSED_MONTHS = 6;
 // "Keep" hides an item from declutter suggestions for this many months.
 export const KEEP_SNOOZE_MONTHS = 6;
 
 // Bulk add: max photos per batch, and pause between AI calls (free Gemini tier allows ~10 per minute).
 export const BULK_MAX_PHOTOS = 30;
 export const AI_CALL_SPACING_MS = 6500;
+
+// Cut-outs: photos are shrunk to this width before the AI traces the garment's outline (smaller = faster).
+export const CUTOUT_PHOTO_WIDTH = 768;
 
 // Crop screen: smallest the box can get, and how far from a corner/edge a touch still grabs it (points).
 export const CROP_MIN_SIZE = 48;
@@ -61,3 +62,21 @@ export const DEDUPE_MAX_MATCHES = 3;
 
 // Bottom tab bar (floating pill). lift = extra space above the home indicator / screen edge so it's easy to reach.
 export const TAB_BAR = { height: 64, maxWidth: 520, lift: 8, minBottomGap: 12 };
+
+// The Stage (Closet tab): which clothing types fill each layer row.
+export const STAGE_LAYERS = {
+  layer: ['Outerwear'],
+  top: ['Top'],
+  bottom: ['Bottom'],
+  onepiece: ['Dress', 'Ethnic wear'],
+  shoes: ['Shoes'],
+} as const;
+
+// Today's weather on the Stage comes from this place (Open-Meteo, free).
+export const STAGE_WEATHER_PLACE = 'Toronto';
+
+// Colours that go with anything when the Stage scores a look.
+export const NEUTRAL_COLOURS = [
+  'black', 'white', 'off-white', 'ivory', 'cream', 'beige', 'tan', 'camel', 'brown', 'grey', 'gray',
+  'charcoal', 'navy', 'denim', 'khaki', 'silver', 'gold', 'nude',
+];

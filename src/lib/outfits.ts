@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useState } from 'react';
 import type { Item } from './items';
 import { supabase } from './supabase';
 
@@ -21,7 +22,7 @@ export type OutfitFields = {
 
 const SELECT =
   'id, owner_id, name, occasion, is_favourite, shared, created_at, ' +
-  'outfit_items ( items ( id, owner_id, name, photo_key, type, colours, tags, occasions, seasons, formality, notes, status, keep_until, brand, size, retailer, purchased_on, source, created_at ) )';
+  'outfit_items ( items ( id, owner_id, name, photo_key, type, colours, tags, occasions, seasons, formality, notes, status, keep_until, brand, size, retailer, purchased_on, source, created_at, cutout ) )';
 
 type Row = Omit<Outfit, 'items'> & { outfit_items: { items: Item | null }[] };
 
@@ -78,4 +79,20 @@ export async function setFavourite(id: string, is_favourite: boolean) {
 export async function deleteOutfit(id: string) {
   const { error } = await supabase.from('outfits').delete().eq('id', id);
   if (error) throw error;
+}
+
+/** Ids of items that appear in any outfit I can see. Used by declutter instead of wear logs. */
+export async function usedItemIds(): Promise<Set<string>> {
+  const { data, error } = await supabase.from('outfit_items').select('item_id');
+  if (error) throw error;
+  return new Set((data ?? []).map((r) => r.item_id as string));
+}
+
+export function useUsedItemIds() {
+  const [used, setUsed] = useState<Set<string>>(new Set());
+  const reload = useCallback(async () => setUsed(await usedItemIds()), []);
+  useEffect(() => {
+    reload().catch(() => {});
+  }, [reload]);
+  return { used, reload };
 }

@@ -19,6 +19,11 @@ Use these tokens for all UI. Don't hardcode colours; reference the variables.
 | `--dw-ink` | `#0D140F` | Body text, dark backgrounds, selected chips |
 | `--dw-muted` | `#4F5E53` | Secondary text, labels |
 
+## The Stage
+
+- Dark plinth the outfit sits on: `stage` #0D140F, inner shapes `stagePlinth` #1C2A20, text `onStage` #F3F7F1 / `onStageMuted` #C7D3CA (all in `src/theme.ts`).
+- Match score in Playfair, neon; one row per layer (white card, 20 radius) with ‹ current ›, lock (neon when on).
+
 ## Typography
 
 - Display/headings: **Playfair Display** 500/600, italic for emphasis (e.g. "*Wife*").

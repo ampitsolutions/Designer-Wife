@@ -7,13 +7,11 @@ import { Alert } from '@/lib/alert';
 import { fieldsFromForm, formFromItem, ItemForm, type ItemFormValues } from '@/components/ItemForm';
 import { Banner, Button } from '@/components/ui';
 import { refreshCloset } from '@/lib/closet';
-import { today } from '@/lib/dates';
 import { deleteItem, getItem, setItemPhoto, setItemStatus, updateItem, type Item } from '@/lib/items';
 import { deletePhoto, photoUrls, pickRaw, prepare, rawFromUrl, uploadPhoto, type RawPhoto } from '@/lib/photos';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useCropper } from '@/components/CropModal';
 import { usePeople } from '@/lib/people';
-import { listWear, logWear, unlogWear, wornText, type Wear } from '@/lib/wear';
 import { page, PHOTO_MAX_SIZE } from '@/lib/layout';
 import { C, F, R } from '@/theme';
 
@@ -22,8 +20,7 @@ export default function EditItem() {
   const [item, setItem] = useState<Item | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [values, setValues] = useState<ItemFormValues | null>(null);
-  const [wear, setWear] = useState<Wear | undefined>();
-  const [busy, setBusy] = useState<'save' | 'delete' | 'photo' | 'wear' | null>(null);
+  const [busy, setBusy] = useState<'save' | 'delete' | 'photo' | null>(null);
   const [confirming, setConfirming] = useState(false);
   const { canManage, nameOf } = usePeople();
   const { crop, cropper } = useCropper();
@@ -43,7 +40,6 @@ export default function EditItem() {
         setItem(it);
         setValues(formFromItem(it));
         if (it.photo_key) setUrl((await photoUrls([it.photo_key]))[it.photo_key] ?? null);
-        setWear((await listWear())[id]);
       } catch (e) {
         Alert.alert('Could not load item', errorText(e));
         router.back();
@@ -94,19 +90,6 @@ export default function EditItem() {
     }
   }
 
-  async function toggleWornToday() {
-    setBusy('wear');
-    try {
-      if (wear?.last_worn === today()) await unlogWear(id);
-      else if (item) await logWear([item]);
-      setWear((await listWear())[id]);
-    } catch (e) {
-      Alert.alert('Could not update', errorText(e));
-    } finally {
-      setBusy(null);
-    }
-  }
-
   async function setStatus(status: Item['status']) {
     if (!item) return;
     try {
@@ -141,7 +124,6 @@ export default function EditItem() {
   }
 
   const readOnly = !canManage(item.owner_id);
-  const wornToday = wear?.last_worn === today();
   const details = [item.brand, item.size && `Size ${item.size}`, item.retailer, item.purchased_on && `Bought ${item.purchased_on}`]
     .filter(Boolean)
     .join(' · ');
@@ -183,20 +165,6 @@ export default function EditItem() {
       </View>
       )}
 
-      <View style={styles.wearRow}>
-        <Text style={styles.wearText}>{wornText(wear)}</Text>
-        {!readOnly && (
-        <Pressable
-          style={[styles.wearBtn, wornToday && styles.wearBtnOn]}
-          onPress={toggleWornToday}
-          disabled={!!busy}
-        >
-          <Text style={[styles.wearBtnText, wornToday && styles.wearBtnTextOn]}>
-            {wornToday ? '✓ Worn today' : 'Wore it today'}
-          </Text>
-        </Pressable>
-        )}
-      </View>
       {details ? <Text style={styles.details}>{details}</Text> : null}
 
       {readOnly ? (
@@ -272,12 +240,6 @@ const styles = StyleSheet.create({
   noPhotoText: { color: C.muted },
   row: { flexDirection: 'row', gap: 12 },
   link: { color: C.accentText, fontFamily: F.semibold },
-  wearRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  wearText: { color: C.muted, flex: 1 },
-  wearBtn: { borderWidth: 1, borderColor: C.ink, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7 },
-  wearBtnOn: { backgroundColor: C.accentText, borderColor: C.accentText },
-  wearBtnText: { fontFamily: F.semibold, color: C.ink },
-  wearBtnTextOn: { color: C.white },
   details: { color: C.muted },
   asideRow: { flexDirection: 'row', gap: 16, alignItems: 'center', marginTop: 8 },
 });

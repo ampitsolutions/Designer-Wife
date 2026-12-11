@@ -104,3 +104,16 @@ export function describe(code: number): { text: string; icon: string } {
 /** One line for the AI prompt and the UI, e.g. "8–14°C, Rain, 6 mm (typical)". */
 export const weatherLine = (w: DayWeather) =>
   `${w.min}–${w.max}°C, ${describe(w.code).text}${w.rain >= 1 ? `, ${w.rain} mm` : ''}${w.typical ? ' (typical)' : ''}`;
+
+let todayCache: { key: string; weather: DayWeather | null } | null = null;
+
+/** Today's weather for a place name (looked up once per day per place). Null if it can't be found. */
+export async function todayWeather(placeName: string): Promise<DayWeather | null> {
+  const d = today();
+  const key = `${d}|${placeName}`;
+  if (todayCache?.key === key) return todayCache.weather;
+  const place = await findPlace(placeName);
+  const weather = place ? ((await tripWeather(place, d, d))[0] ?? null) : null;
+  todayCache = { key, weather };
+  return weather;
+}

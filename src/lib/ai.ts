@@ -38,7 +38,7 @@ export async function withRetry<T>(fn: () => Promise<T>, tries = 3, waitMs = 20_
 
 /** Longest the app waits for an AI answer before giving up (trip plans take longer). */
 // The server tries a backup model when the main one is busy (up to ~110 s), so wait a little longer than that.
-const TIMEOUT_MS: Record<string, number> = { tag: 120_000, outfits: 120_000, order: 130_000, trip: 140_000 };
+const TIMEOUT_MS: Record<string, number> = { tag: 120_000, cutout: 120_000, outfits: 120_000, order: 130_000, trip: 140_000 };
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
   const ms = TIMEOUT_MS[String(body.action)] ?? 120_000;
@@ -88,6 +88,17 @@ export async function suggestTags(photo: PreparedPhoto): Promise<TagSuggestion> 
     seasons: SEASONS,
   });
   return data.suggestion ?? {};
+}
+
+/** Asks the AI to trace the garment's outline (x, y from 0 to 1). Null when no garment was found. */
+export async function findOutline(photo: PreparedPhoto, type?: string | null): Promise<[number, number][] | null> {
+  const data = await call<{ outline?: [number, number][] | null }>({
+    action: 'cutout',
+    image: photo.base64,
+    mimeType: 'image/jpeg',
+    type: type ?? undefined,
+  });
+  return data.outline?.length ? data.outline : null;
 }
 
 /**

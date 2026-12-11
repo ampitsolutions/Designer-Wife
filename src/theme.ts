@@ -20,6 +20,11 @@ export const C = {
   danger: '#B42318',
   star: '#C9A227',
   overlay: 'rgba(13,20,15,0.6)',
+  // The Stage (dark plinth the outfit sits on)
+  stage: '#0D140F',
+  stagePlinth: '#1C2A20',
+  onStage: '#F3F7F1',
+  onStageMuted: '#C7D3CA',
 } as const;
 
 /** Font family names as loaded in app/_layout.tsx */
